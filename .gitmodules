@@ -1,0 +1,3 @@
+[submodule "upstream/OpenEPaperLink"]
+	path = upstream/OpenEPaperLink
+	url = https://github.com/OpenEPaperLink/OpenEPaperLink.git

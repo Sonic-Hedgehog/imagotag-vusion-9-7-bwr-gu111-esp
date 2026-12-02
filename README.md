@@ -1,5 +1,16 @@
 # OpenEPaperLink VAP
 
+Der offizielle OpenEPaperLink-Quellcode ist als Git-Submodul unter
+upstream/OpenEPaperLink eingebunden. Darin liegt unter ESP32_AP-Flasher
+das originale AP-Projekt mit PlatformIO-Konfiguration, Firmware und
+Weboberfläche. Bei einem neuen Checkout lädt
+`git submodule update --init --recursive` den festgelegten Stand.
+
+Der Docker-Build in diesem Verzeichnis baut den Go-Dienst. Einen
+Linux-Port oder Emulator der originalen AP-Firmware enthält er noch
+nicht. Die WLAN-Firmware des Lidl-Panels kommuniziert mit diesem
+Dienst über UDP-Discovery und HTTP.
+
 Lokaler Simulator für einen Teil der HTTP-API des OpenEPaperLink Access Points.
 Beim Start steht ein virtuelles Lidl-9,7-Zoll-Label mit der Demo-MAC
 0200000000000097 bereit. Bild-Uploads werden sofort als simuliert angekommen
