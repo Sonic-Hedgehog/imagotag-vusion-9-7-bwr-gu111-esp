@@ -8,4 +8,5 @@ FROM scratch
 COPY --from=build /vap /vap
 USER 65532:65532
 EXPOSE 8080
+EXPOSE 37020/udp
 ENTRYPOINT ["/vap"]

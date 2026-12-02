@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,9 +24,11 @@ type simulator struct {
 	mu        sync.RWMutex
 	image     []byte
 	imageType string
+	frame     []byte
 	hash      string
 	updated   int64
 	updates   int
+	batteryMv int
 }
 
 func newHandler() http.Handler {
@@ -37,11 +41,12 @@ func newHandler() http.Handler {
 		w.Write([]byte("ok\n"))
 	})
 	mux.HandleFunc("GET /sysinfo", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.1.0", "simulated": true})
+		writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.2.0", "simulated": true})
 	})
 	mux.HandleFunc("GET /get_db", sim.getDB)
 	mux.HandleFunc("POST /imgupload", sim.upload)
 	mux.HandleFunc("GET /sim/image", sim.preview)
+	mux.HandleFunc("GET /device/frame", sim.deviceFrame)
 	return mux
 }
 
@@ -66,6 +71,7 @@ func (s *simulator) getDB(w http.ResponseWriter, r *http.Request) {
 			"mac": demoMAC, "alias": "Lidl 9.7 (simulated)", "hash": s.hash,
 			"lastseen": now, "nextcheckin": now + 60, "hwType": 0,
 			"pending": 0, "contentMode": 0, "updatecount": s.updates, "updatelast": s.updated,
+			"batteryMv": s.batteryMv,
 		})
 		s.mu.RUnlock()
 	}
@@ -101,9 +107,15 @@ func (s *simulator) upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "expected BMP, JPEG or PNG", http.StatusUnsupportedMediaType)
 		return
 	}
+	frame, err := makeFrame(data, imageType)
+	if err != nil {
+		http.Error(w, "invalid image or unsupported bitmap encoding", http.StatusUnprocessableEntity)
+		return
+	}
 	s.mu.Lock()
 	s.image = data
 	s.imageType = imageType
+	s.frame = frame
 	s.hash = fmt.Sprintf("%x", md5.Sum(data))
 	s.updated = time.Now().Unix()
 	s.updates++
@@ -125,7 +137,59 @@ func (s *simulator) preview(w http.ResponseWriter, r *http.Request) {
 	w.Write(data)
 }
 
+func (s *simulator) deviceFrame(w http.ResponseWriter, r *http.Request) {
+	if mv, err := strconv.Atoi(r.URL.Query().Get("batteryMv")); err == nil && mv >= 0 && mv <= 7000 {
+		s.mu.Lock()
+		s.batteryMv = mv
+		s.mu.Unlock()
+	}
+	s.mu.RLock()
+	frame, etag := s.frame, "\"" + s.hash + "\""
+	s.mu.RUnlock()
+	w.Header().Set("X-OEPL-VAP", "1")
+	if len(frame) == 0 {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	w.Header().Set("ETag", etag)
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Length", strconv.Itoa(len(frame)))
+	w.Write(frame)
+}
+
+func serveDiscovery(socket *net.UDPConn, advertisedPort string) {
+	var packet [64]byte
+	for {
+		length, peer, err := socket.ReadFromUDP(packet[:])
+		if err != nil {
+			log.Printf("UDP discovery stopped: %v", err)
+			return
+		}
+		if string(packet[:length]) == "OEPL-VAP DISCOVER 1" {
+			socket.WriteToUDP([]byte("OEPL-VAP HERE 1 " + advertisedPort), peer)
+		}
+	}
+}
+
 func main() {
+	discovery, err := net.ListenUDP("udp4", &net.UDPAddr{Port: 37020})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer discovery.Close()
+	port := os.Getenv("VAP_ADVERTISE_PORT")
+	if port == "" {
+		port = "8080"
+	}
+	if number, err := strconv.Atoi(port); err != nil || number < 1 || number > 65535 {
+		log.Fatal("invalid VAP_ADVERTISE_PORT")
+	}
+	go serveDiscovery(discovery, port)
+
 	server := &http.Server{
 		Addr: ":8080", Handler: newHandler(),
 		ReadHeaderTimeout: 5 * time.Second,
