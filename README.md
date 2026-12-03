@@ -91,6 +91,14 @@ Die Vorschau liefert das Originalbild in seinem Dateiformat.
 
 ## Betrieb mit dem ESP32
 
+Auf dem laufenden Windows-Rechner lauscht `oepl-vap-loopback` auf
+`127.0.0.1:18081`. Die Windows-TCP-Portweiterleitung verbindet
+`192.168.10.152:8081` mit diesem Listener. Die eingehende Freigabe
+`OEPL-VAP-LAN-TCP-8081` gilt für das lokale Subnetz `192.168.10.0/24`.
+Der ESP32 verwendet hier die LAN-Adresse als Alternative zum UDP-Broadcast.
+
+### Direkte Veröffentlichung in einem anderen Netzwerk
+
 Den Container an die LAN-Adresse des Docker-Rechners binden und UDP 37020
 veröffentlichen. Im Beispiel ist 192.168.10.152 die Adresse von Windows.
 
