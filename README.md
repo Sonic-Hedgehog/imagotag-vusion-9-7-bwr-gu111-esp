@@ -95,10 +95,10 @@ Die Vorschau liefert das Originalbild in seinem Dateiformat.
 ## Betrieb mit dem ESP32
 
 Auf dem laufenden Windows-Rechner lauscht `oepl-vap-loopback` auf
-`127.0.0.1:18081`. Die Windows-TCP-Portweiterleitung verbindet die
-LAN-Ports 80 und 8081 auf `192.168.10.152` mit diesem Listener.
-Die Regeln `OEPL-VAP-LAN-TCP-80` und `OEPL-VAP-LAN-TCP-8081`
-gelten für das lokale Subnetz `192.168.10.0/24`.
+`127.0.0.1:18081`. Die Windows-TCP-Portweiterleitung verbindet
+`192.168.10.152:80` mit diesem Listener. Die Regel
+`OEPL-VAP-LAN-TCP-80` gilt für das lokale Subnetz `192.168.10.0/24`.
+Die VAP-Erkennung meldet den HTTP-Standardport 80.
 Der ESP32 verwendet hier die LAN-Adresse als Alternative zum UDP-Broadcast.
 Der emulierte AP speichert seinen Flash im Docker-Volume
 `oepl-upstream-vap-state`.
@@ -110,8 +110,8 @@ veröffentlichen. Im Beispiel ist 192.168.10.152 die Adresse von Windows.
 
 ```powershell
 docker build -t oepl-vap:0.4.2 .
-docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=8081 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:8081:8080 -p 37020:37020/udp oepl-vap:0.4.2
-curl.exe -f -F "mac=0200000000000097" -F "file=@LKW.jpg" http://192.168.10.152:8081/imgupload
+docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=80 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:80:8080 -p 37020:37020/udp oepl-vap:0.4.2
+curl.exe -f -F "mac=0200000000000097" -F "file=@LKW.jpg" http://192.168.10.152/imgupload
 ```
 
 Der ESP32 sucht per UDP-Broadcast auf Port 37020 und lädt das Bild per HTTP.
