@@ -6,7 +6,7 @@ das originale AP-Projekt mit PlatformIO-Konfiguration, Firmware und
 Weboberfläche. Bei einem neuen Checkout lädt
 `git submodule update --init --recursive` den festgelegten Stand.
 
-Die laufende Installation ist unter **http://192.168.10.152:8081**
+Die laufende Installation ist unter **http://192.168.10.152**
 erreichbar. Mit gesetzten Upstream-Adressen leitet der Go-Dienst die
 Originaloberfläche, deren HTTP-API und den WebSocket weiter. Die
 WLAN-Firmware des Lidl-Panels findet die Brücke per UDP und nutzt
@@ -95,9 +95,10 @@ Die Vorschau liefert das Originalbild in seinem Dateiformat.
 ## Betrieb mit dem ESP32
 
 Auf dem laufenden Windows-Rechner lauscht `oepl-vap-loopback` auf
-`127.0.0.1:18081`. Die Windows-TCP-Portweiterleitung verbindet
-`192.168.10.152:8081` mit diesem Listener. Die eingehende Freigabe
-`OEPL-VAP-LAN-TCP-8081` gilt für das lokale Subnetz `192.168.10.0/24`.
+`127.0.0.1:18081`. Die Windows-TCP-Portweiterleitung verbindet die
+LAN-Ports 80 und 8081 auf `192.168.10.152` mit diesem Listener.
+Die Regeln `OEPL-VAP-LAN-TCP-80` und `OEPL-VAP-LAN-TCP-8081`
+gelten für das lokale Subnetz `192.168.10.0/24`.
 Der ESP32 verwendet hier die LAN-Adresse als Alternative zum UDP-Broadcast.
 Der emulierte AP speichert seinen Flash im Docker-Volume
 `oepl-upstream-vap-state`.
@@ -147,7 +148,7 @@ verbunden. An einem physischen AP wurde diese Kombination noch nicht geprüft.
 
 ## Home Assistant
 
-Bei der OpenEPaperLink-HACS-Integration den Host **192.168.10.152:8081**
+Bei der OpenEPaperLink-HACS-Integration den Host **192.168.10.152**
 manuell angeben. Die Erkennung per DHCP des Original-APs ist für diesen
 Aufbau nicht eingerichtet. Die Brücke reicht die Startseite,
 `/get_db`, `/sysinfo`, `/tagtypes/2E.json`, `/ws` und den
