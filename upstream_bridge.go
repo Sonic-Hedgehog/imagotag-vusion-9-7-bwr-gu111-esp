@@ -72,7 +72,7 @@ func newUpstreamBridge(address, udpAddress string) (*upstreamBridge, error) {
 	}, nil
 }
 
-func (b *upstreamBridge) customizeTagUI(virtualRadio bool) {
+func (b *upstreamBridge) showVirtualRadio() {
 	direct := b.proxy.Director
 	b.proxy.Director = func(request *http.Request) {
 		direct(request)
@@ -91,36 +91,9 @@ func (b *upstreamBridge) customizeTagUI(virtualRadio bool) {
 		if err != nil {
 			return err
 		}
-		if virtualRadio {
-			script = bytes.Replace(script, []byte(`state: "AP without radio", color: "green", icon: "wifi_off"`),
-				[]byte(`state: "VAP Mode", color: "green", icon: "wifi"`), 1)
-			script = bytes.Replace(script, []byte("radioFw}` : 'none');"), []byte("radioFw}` : 'VAP Mode');"), 1)
-		}
-		script = bytes.Replace(script, []byte("if (element.batteryMv != 0 && element.batteryMv != 1337) {"),
-			[]byte("if (tagmac !== '"+demoMAC+"' && element.batteryMv != 0 && element.batteryMv != 1337) {"), 1)
-		const received = "$('#tag' + tagmac + ' .received').innerHTML = statusline;"
-		script = bytes.Replace(script, []byte(received), []byte(received+
-			" if (tagmac === '"+demoMAC+"') appendVapBattery(div.querySelector('.received'), element.batteryMv);"), 1)
-		script = append(script, `
-
-function appendVapBattery(received, reportedMv) {
-	const battery = document.createElement("span");
-	received.appendChild(battery);
-	const render = (mv, pct) => {
-		battery.textContent = ", Batterie: " + (mv >= 1700 ? (mv / 1000).toFixed(2) + " V" : "kein Messwert");
-		if (mv >= 1700 && pct >= 0) battery.textContent += " · " + pct + " %";
-	};
-	render(reportedMv, -1);
-	fetch("device/status", {cache: "no-store"})
-		.then(reply => reply.ok ? reply.json() : null)
-		.then(sample => {
-			if (!sample?.tagMac) return;
-			render(sample.batteryMv, sample.batteryPct);
-			if (Number.isInteger(sample.batteryAdcMv)) battery.title = "GPIO 34: " + sample.batteryAdcMv + " mV";
-		})
-		.catch(() => {});
-}
-`...)
+		script = bytes.Replace(script, []byte(`state: "AP without radio", color: "green", icon: "wifi_off"`),
+			[]byte(`state: "VAP Mode", color: "green", icon: "wifi"`), 1)
+		script = bytes.Replace(script, []byte("radioFw}` : 'none');"), []byte("radioFw}` : 'VAP Mode');"), 1)
 		response.Body = io.NopCloser(bytes.NewReader(script))
 		response.ContentLength = int64(len(script))
 		response.Header.Set("Content-Length", strconv.Itoa(len(script)))

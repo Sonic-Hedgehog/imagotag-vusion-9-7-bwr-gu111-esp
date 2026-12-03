@@ -222,7 +222,9 @@ func main() {
 		if bridgeErr != nil {
 			log.Fatal(bridgeErr)
 		}
-		upstream.customizeTagUI(os.Getenv("OEPL_VAP_MODE") == "1")
+		if os.Getenv("OEPL_VAP_MODE") == "1" {
+			upstream.showVirtualRadio()
+		}
 	}
 	server := &http.Server{
 		Addr: ":8080", Handler: newHandler(upstream),

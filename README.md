@@ -64,8 +64,8 @@ Firmware. Der Standalone-Simulator bietet die oben beschriebene HTTP-API.
 Im Ordner OpenEPaperLink-VAP ausführen.
 
 ```powershell
-docker build -t oepl-vap:0.4.2 .
-docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.2
+docker build -t oepl-vap:0.4.3 .
+docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.3
 ```
 
 Das Laufzeit-Image basiert auf scratch und enthält nur das statisch
@@ -109,8 +109,8 @@ Den Container an die LAN-Adresse des Docker-Rechners binden und UDP 37020
 veröffentlichen. Im Beispiel ist 192.168.10.152 die Adresse von Windows.
 
 ```powershell
-docker build -t oepl-vap:0.4.2 .
-docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=80 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:80:8080 -p 37020:37020/udp oepl-vap:0.4.2
+docker build -t oepl-vap:0.4.3 .
+docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=80 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:80:8080 -p 37020:37020/udp oepl-vap:0.4.3
 curl.exe -f -F "mac=0200000000000097" -F "file=@LKW.jpg" http://192.168.10.152/imgupload
 ```
 
@@ -123,9 +123,8 @@ nativer Frame verfügbar ist, liefert die Brücke ihre BWR-Aufbereitung
 des Uploads. Diese Ersatzübertragung quittiert keinen nativen AP-Auftrag.
 Unter `/device/status` stehen Name **ESP 9.7" BRW**, WLAN-MAC, IP,
 Signalstärke und Batterie des letzten WLAN-Check-ins. Die originale
-Tag-Liste übernimmt mV und RSSI. Die Tag-Karte des VAP zeigt auch den
-Prozentwert, falls eine Kalibrierung vorliegt, und kennzeichnet eine
-fehlende Messung. Das Display holt neue
+Tag-Liste übernimmt mV und RSSI. Der Prozentwert und der ADC-Rohwert
+stehen unter `/device/status`. Das Display holt neue
 Inhalte bei seinem nächsten Check-in. Der Upload im LAN ist ohne Anmeldung
 erreichbar und für ein vertrauenswürdiges lokales Netz gedacht. BMP muss unkomprimiert und
 24- oder 32-Bit sein. Die Auflösung des Eingabebilds darf in jeder Richtung
@@ -152,8 +151,9 @@ Bei der OpenEPaperLink-HACS-Integration die aktuelle LAN-Adresse des
 Windows-Rechners manuell als Host angeben. Im Netz `192.168.10.0/24` ist
 das **192.168.10.152**. Im WLAN `Beispiel-IoT` lautet der Host
 **10.42.43.152**. Die Windows-Regel `OEPL-VAP-HA-IOT-TCP-80` erlaubt
-dort den Zugriff von Home Assistant unter `10.42.40.10`. Beide Adressen
-nutzen den HTTP-Standardport 80.
+dort den Zugriff von Home Assistant unter `10.42.40.10`. Die Regel
+`OEPL-VAP-TAG-IOT-TCP-80` erlaubt den Check-in des Tags unter
+`10.42.43.162`. Beide VAP-Adressen nutzen den HTTP-Standardport 80.
 
 Die Erkennung per DHCP des Original-APs ist für diesen Aufbau nicht
 eingerichtet. Die Brücke reicht die Startseite,
@@ -162,3 +162,10 @@ eingerichtet. Die Brücke reicht die Startseite,
 diesem Workspace nicht eingerichtet. Die WLAN-Firmware unterstützt
 Bildabruf und Batterieübermittlung. Geräte-OTA, die Funkprotokolle und
 Hardwareaktionen für reale Funk-Tags sind nicht Teil dieser Anbindung.
+
+[Die HACS-Integration](https://github.com/OpenEPaperLink/Home_Assistant_Integration/blob/main/custom_components/open_epaper_link/sensor.py)
+legt Inhaltsmodus, letzte und nächste Anmeldung sowie nächstes
+Update standardmässig deaktiviert an. Die Werte kommen aus `/get_db`
+und den Tag-Nachrichten über `/ws`. In Home Assistant lassen sich die
+Entitäten in der Geräteliste aktivieren. Der ESP32-Sketch erfasst keine
+Temperatur, daher steht im Temperaturfeld des AP-Protokolls eine Null.
