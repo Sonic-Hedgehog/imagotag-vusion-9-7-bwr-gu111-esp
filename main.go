@@ -224,7 +224,7 @@ func main() {
 			log.Fatal(bridgeErr)
 		}
 		if os.Getenv("OEPL_VAP_MODE") == "1" {
-			upstream.showVirtualRadio()
+			upstream.customizeVAPUI()
 		}
 	}
 	server := &http.Server{

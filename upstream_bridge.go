@@ -35,7 +35,6 @@ type upstreamBridge struct {
 	mu               sync.Mutex
 	frame            []byte
 	etag             string
-	awaitingAck      bool
 	mirrorFrame      []byte
 	mirrorETag       string
 	lastCheckin      wifiCheckin
@@ -78,7 +77,7 @@ func newUpstreamBridge(address, udpAddress string) (*upstreamBridge, error) {
 	return bridge, nil
 }
 
-func (b *upstreamBridge) showVirtualRadio() {
+func (b *upstreamBridge) customizeVAPUI() {
 	direct := b.proxy.Director
 	b.proxy.Director = func(request *http.Request) {
 		direct(request)
@@ -101,6 +100,9 @@ func (b *upstreamBridge) showVirtualRadio() {
 		script = bytes.Replace(script, []byte(`state: "AP without radio", color: "green", icon: "wifi_off"`),
 			[]byte(`state: "VAP Mode", color: "green", icon: "wifi"`), 1)
 		script = bytes.Replace(script, []byte("radioFw}` : 'none');"), []byte("radioFw}` : 'VAP Mode');"), 1)
+		const received = "$('#tag' + tagmac + ' .received').innerHTML = statusline;"
+		script = bytes.Replace(script, []byte(received), []byte(
+			"if (Number.isFinite(element.chipTemperatureC)) statusline += `, Chip ${element.chipTemperatureC.toFixed(1)} °C`;\n\t\t\t"+received), 1)
 		response.Body = io.NopCloser(bytes.NewReader(script))
 		response.ContentLength = int64(len(script))
 		response.Header.Set("Content-Length", strconv.Itoa(len(script)))
@@ -186,7 +188,8 @@ func (b *upstreamBridge) acknowledge() error {
 }
 
 func (b *upstreamBridge) refreshFrame(ctx context.Context) (bool, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, b.httpAddress+"/getdata?mac="+demoMAC, nil)
+	// Version zero selects the oldest queued item. Omitting md5 reads the AP's legacy per-tag file.
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, b.httpAddress+"/getdata?mac="+demoMAC+"&md5=0000000000000000", nil)
 	if err != nil {
 		return false, err
 	}
@@ -214,7 +217,6 @@ func (b *upstreamBridge) refreshFrame(ctx context.Context) (bool, error) {
 	if etag != b.etag {
 		b.frame = splitUpstreamFrame(raw)
 		b.etag = etag
-		b.awaitingAck = true
 		// After the native queue drains, keep the current AP frame instead of
 		// returning to a previously mirrored upload.
 		b.mirrorFrame = nil
@@ -310,11 +312,9 @@ func (b *upstreamBridge) deviceFrame(w http.ResponseWriter, r *http.Request, bat
 			return nil
 		}
 	}
-	if native && b.awaitingAck && r.Header.Get("If-None-Match") == b.etag {
+	if native && r.Header.Get("If-None-Match") == b.etag {
 		if err := b.acknowledge(); err != nil {
 			log.Printf("OpenEPaperLink transfer acknowledgement: %v", err)
-		} else {
-			b.awaitingAck = false
 		}
 	}
 	if !native && len(b.mirrorFrame) != 0 {

@@ -47,6 +47,7 @@ func (b *upstreamBridge) mergeTagTelemetry(payload []byte) []byte {
 		}
 		if sample.TemperatureC != nil {
 			tag["temperature"] = *sample.TemperatureC
+			tag["chipTemperatureC"] = *sample.TemperatureC
 		}
 		if sample.WakeReason != nil {
 			tag["wakeupReason"] = *sample.WakeReason
