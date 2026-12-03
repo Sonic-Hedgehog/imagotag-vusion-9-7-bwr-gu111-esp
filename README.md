@@ -64,8 +64,8 @@ Firmware. Der Standalone-Simulator bietet die oben beschriebene HTTP-API.
 Im Ordner OpenEPaperLink-VAP ausführen.
 
 ```powershell
-docker build -t oepl-vap:0.4.1 .
-docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.1
+docker build -t oepl-vap:0.4.2 .
+docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.2
 ```
 
 Das Laufzeit-Image basiert auf scratch und enthält nur das statisch
@@ -108,8 +108,8 @@ Den Container an die LAN-Adresse des Docker-Rechners binden und UDP 37020
 veröffentlichen. Im Beispiel ist 192.168.10.152 die Adresse von Windows.
 
 ```powershell
-docker build -t oepl-vap:0.4.1 .
-docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=8081 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:8081:8080 -p 37020:37020/udp oepl-vap:0.4.1
+docker build -t oepl-vap:0.4.2 .
+docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=8081 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:8081:8080 -p 37020:37020/udp oepl-vap:0.4.2
 curl.exe -f -F "mac=0200000000000097" -F "file=@LKW.jpg" http://192.168.10.152:8081/imgupload
 ```
 
@@ -120,14 +120,19 @@ am Original-AP an. Native Bilddaten werden aus dessen Warteschlange
 gelesen. Wenn nach einem angenommenen Bild-Upload im AP kein passender
 nativer Frame verfügbar ist, liefert die Brücke ihre BWR-Aufbereitung
 des Uploads. Diese Ersatzübertragung quittiert keinen nativen AP-Auftrag.
-Unter `/device/status` stehen die WLAN-MAC, IP, Signalstärke und Batterie
-des letzten WLAN-Check-ins. Die originale Tag-Liste übernimmt mV und RSSI.
-Der geschätzte Prozentwert bleibt im VAP. Werte von 0 mV und -1 % bedeuten,
-dass der ESP32 keine gültige Batteriemessung hat. Das Display holt neue
+Unter `/device/status` stehen Name **ESP 9.7" BRW**, WLAN-MAC, IP,
+Signalstärke und Batterie des letzten WLAN-Check-ins. Die originale
+Tag-Liste übernimmt mV und RSSI. Die Tag-Karte des VAP zeigt auch den
+Prozentwert, falls eine Kalibrierung vorliegt, und kennzeichnet eine
+fehlende Messung. Das Display holt neue
 Inhalte bei seinem nächsten Check-in. Der Upload im LAN ist ohne Anmeldung
 erreichbar und für ein vertrauenswürdiges lokales Netz gedacht. BMP muss unkomprimiert und
 24- oder 32-Bit sein. Die Auflösung des Eingabebilds darf in jeder Richtung
 bis zu 4096 Pixel betragen.
+
+Ist der Original-AP kurzzeitig unerreichbar, bestätigt die Brücke trotzdem
+den WLAN-Check-in und liefert HTTP 204 ohne Bild. Der ESP32 behält das
+vorhandene Bild und versucht es beim nächsten Check-in erneut.
 
 ### Physischer OpenEPaperLink-AP
 

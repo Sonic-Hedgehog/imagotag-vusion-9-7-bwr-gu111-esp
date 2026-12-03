@@ -160,7 +160,7 @@ func (s *simulator) deviceFrame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.RLock()
-	frame, etag := s.frame, "\"" + s.hash + "\""
+	frame, etag := s.frame, "\""+s.hash+"\""
 	s.mu.RUnlock()
 	writeDeviceFrame(w, r, frame, etag)
 }
@@ -191,7 +191,7 @@ func serveDiscovery(socket *net.UDPConn, advertisedPort string) {
 			return
 		}
 		if string(packet[:length]) == "OEPL-VAP DISCOVER 1" {
-			socket.WriteToUDP([]byte("OEPL-VAP HERE 1 " + advertisedPort), peer)
+			socket.WriteToUDP([]byte("OEPL-VAP HERE 1 "+advertisedPort), peer)
 		}
 	}
 }
@@ -222,9 +222,7 @@ func main() {
 		if bridgeErr != nil {
 			log.Fatal(bridgeErr)
 		}
-		if os.Getenv("OEPL_VAP_MODE") == "1" {
-			upstream.labelVirtualRadio()
-		}
+		upstream.customizeTagUI(os.Getenv("OEPL_VAP_MODE") == "1")
 	}
 	server := &http.Server{
 		Addr: ":8080", Handler: newHandler(upstream),
