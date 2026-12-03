@@ -148,9 +148,15 @@ verbunden. An einem physischen AP wurde diese Kombination noch nicht geprüft.
 
 ## Home Assistant
 
-Bei der OpenEPaperLink-HACS-Integration den Host **192.168.10.152**
-manuell angeben. Die Erkennung per DHCP des Original-APs ist für diesen
-Aufbau nicht eingerichtet. Die Brücke reicht die Startseite,
+Bei der OpenEPaperLink-HACS-Integration die aktuelle LAN-Adresse des
+Windows-Rechners manuell als Host angeben. Im Netz `192.168.10.0/24` ist
+das **192.168.10.152**. Im WLAN `Beispiel-IoT` lautet der Host
+**10.42.43.152**. Die Windows-Regel `OEPL-VAP-HA-IOT-TCP-80` erlaubt
+dort den Zugriff von Home Assistant unter `10.42.40.10`. Beide Adressen
+nutzen den HTTP-Standardport 80.
+
+Die Erkennung per DHCP des Original-APs ist für diesen Aufbau nicht
+eingerichtet. Die Brücke reicht die Startseite,
 `/get_db`, `/sysinfo`, `/tagtypes/2E.json`, `/ws` und den
 `/imgupload`-Aufruf durch. Ein eigener Home-Assistant-Server ist in
 diesem Workspace nicht eingerichtet. Die WLAN-Firmware unterstützt
