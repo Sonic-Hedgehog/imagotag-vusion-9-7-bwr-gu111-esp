@@ -1,0 +1,10 @@
+.env
+!.env.example
+.secrets/
+build/
+*.bin
+*.elf
+*.map
+*.log
+*.local.ps1
+DisplayPhoto.h

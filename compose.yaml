@@ -1,0 +1,61 @@
+name: lidl97-openepaperlink
+
+services:
+  ap-init:
+    image: oepl-upstream:3.01-jumper
+    build:
+      context: ./OpenEPaperLink-VAP
+      dockerfile: Dockerfile.upstream
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        chown 65532:65532 /state
+        if [ ! -e /state/ap.bin ]; then
+          install -o 65532 -g 65532 -m 0644 /ap.bin /state/ap.bin.new
+          mv /state/ap.bin.new /state/ap.bin
+        fi
+    volumes:
+      - ap-state:/state
+
+  upstream:
+    image: oepl-upstream:3.01-jumper
+    depends_on:
+      ap-init:
+        condition: service_completed_successfully
+    entrypoint: ["esp-emu"]
+    command:
+      - --chip
+      - esp32s3
+      - --firmware
+      - /state/ap.bin
+      - --save-state
+      - --cosim-board
+      - /board/no-radio-board.json
+      - --net
+      - user,net=10.0.2.0/24,hostfwd=tcp::18080-:80,hostfwd=udp::16033-:16033
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OEPL_AP_HTTP_PORT:-18080}:18080/tcp"
+    volumes:
+      - ap-state:/state
+
+  vap:
+    image: oepl-vap:0.4.5
+    build:
+      context: ./OpenEPaperLink-VAP
+    depends_on:
+      - upstream
+    environment:
+      VAP_ADVERTISE_PORT: "${VAP_HTTP_PORT:-8080}"
+      OEPL_VAP_MODE: "1"
+      OEPL_UPSTREAM_HTTP: http://upstream:18080
+      OEPL_UPSTREAM_UDP: upstream:16033
+    read_only: true
+    restart: unless-stopped
+    ports:
+      - "${VAP_BIND_ADDRESS:-127.0.0.1}:${VAP_HTTP_PORT:-8080}:8080/tcp"
+      - "${VAP_BIND_ADDRESS:-127.0.0.1}:${VAP_DISCOVERY_PORT:-37020}:37020/udp"
+
+volumes:
+  ap-state:

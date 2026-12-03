@@ -1,0 +1,12 @@
+#pragma once
+#include <stdint.h>
+
+// QR code for http://192.168.4.1 (QR Model 2, error correction M).
+constexpr int setupQrSize = 25;
+constexpr uint32_t setupQrRows[] = {
+    0x01FDBA7F, 0x0104AC41, 0x0174545D, 0x0175615D, 0x0175D65D,
+    0x01050041, 0x01FD557F, 0x00013A00, 0x011719F9, 0x01889EBA,
+    0x00DEF3AC, 0x01F0A4D6, 0x004DCE4F, 0x01B8D232, 0x001EBF6C,
+    0x002A6BCE, 0x01ED1BFC, 0x00018F14, 0x01FD0158, 0x0104D71F,
+    0x01752DF5, 0x0174914F, 0x0174BD42, 0x010428BE, 0x01FD58C7
+};
