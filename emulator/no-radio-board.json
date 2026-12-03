@@ -1,0 +1,8 @@
+{
+  "parts": {
+    "no-radio-jumper": {
+      "module": "no-radio-jumper.wasm",
+      "pins": { "TX": 2, "RX": 1 }
+    }
+  }
+}

@@ -16,12 +16,16 @@ denselben HTTP-Port für ihre Bild- und Batteriedaten.
 
 Dockerfile.upstream startet das unveränderte ESP32_S3_SIMPLE_AP-Release 3.01
 im ESP32-S3-Emulator von Espressif auf Linux x86-64. Die Firmware- und
-Emulator-Downloads werden beim Build per SHA-256 geprüft.
+Emulator-Downloads werden beim Build per SHA-256 geprüft. Das virtuelle
+Board verbindet Radio-TX (GPIO 2) mit Radio-RX (GPIO 1). Damit erkennt
+die Original-Firmware den vorgesehenen Modus ohne Funkmodul und erzeugt
+native Inhalte wie «Current date». Der VAP zeigt mit `OEPL_VAP_MODE=1`
+den Status «VAP Mode» im Radio-Bereich der Oberfläche an.
 
 ```powershell
 docker network create oepl-bridge
-docker build -f Dockerfile.upstream -t oepl-upstream:3.01-simple .
-docker run -d --name oepl-upstream --network oepl-bridge -p 127.0.0.1:18080:18080 -p 127.0.0.1:16033:16033/udp oepl-upstream:3.01-simple
+docker build -f Dockerfile.upstream -t oepl-upstream:3.01-jumper .
+docker run -d --name oepl-upstream --restart unless-stopped --network oepl-bridge -p 127.0.0.1:18080:18080 -p 127.0.0.1:16033:16033/udp oepl-upstream:3.01-jumper
 ```
 
 Bei einem neu angelegten Original-AP unter http://127.0.0.1:18080/setup
@@ -50,8 +54,7 @@ Batteriemessung liegen im RAM.
 
 Die echte OpenEPaperLink-Firmware besteht aus AP- und Tag-Firmware. Für reale
 OEPL-Funktags braucht der AP passende Funkhardware und das Tag passende
-Firmware. Dieser Container simuliert die HTTP-Seite. Funk, Hotspot,
-WebSocket und OTA gehören nicht zur Implementierung.
+Firmware. Der Standalone-Simulator bietet die oben beschriebene HTTP-API.
 
 - [OpenEPaperLink-Firmware und Funkprotokoll](https://github.com/OpenEPaperLink/OpenEPaperLink)
 - [Webserver der AP-Firmware](https://github.com/OpenEPaperLink/OpenEPaperLink/blob/master/ESP32_AP-Flasher/src/web.cpp)
@@ -61,8 +64,8 @@ WebSocket und OTA gehören nicht zur Implementierung.
 Im Ordner OpenEPaperLink-VAP ausführen.
 
 ```powershell
-docker build -t oepl-vap:0.4.0 .
-docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.0
+docker build -t oepl-vap:0.4.1 .
+docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.1
 ```
 
 Das Laufzeit-Image basiert auf scratch und enthält nur das statisch
@@ -96,6 +99,8 @@ Auf dem laufenden Windows-Rechner lauscht `oepl-vap-loopback` auf
 `192.168.10.152:8081` mit diesem Listener. Die eingehende Freigabe
 `OEPL-VAP-LAN-TCP-8081` gilt für das lokale Subnetz `192.168.10.0/24`.
 Der ESP32 verwendet hier die LAN-Adresse als Alternative zum UDP-Broadcast.
+Der emulierte AP speichert seinen Flash im Docker-Volume
+`oepl-upstream-vap-state`.
 
 ### Direkte Veröffentlichung in einem anderen Netzwerk
 
@@ -103,8 +108,8 @@ Den Container an die LAN-Adresse des Docker-Rechners binden und UDP 37020
 veröffentlichen. Im Beispiel ist 192.168.10.152 die Adresse von Windows.
 
 ```powershell
-docker build -t oepl-vap:0.4.0 .
-docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=8081 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:8081:8080 -p 37020:37020/udp oepl-vap:0.4.0
+docker build -t oepl-vap:0.4.1 .
+docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=8081 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:8081:8080 -p 37020:37020/udp oepl-vap:0.4.1
 curl.exe -f -F "mac=0200000000000097" -F "file=@LKW.jpg" http://192.168.10.152:8081/imgupload
 ```
 
@@ -115,11 +120,25 @@ am Original-AP an. Native Bilddaten werden aus dessen Warteschlange
 gelesen. Wenn nach einem angenommenen Bild-Upload im AP kein passender
 nativer Frame verfügbar ist, liefert die Brücke ihre BWR-Aufbereitung
 des Uploads. Diese Ersatzübertragung quittiert keinen nativen AP-Auftrag.
-Die MAC und IP des letzten echten WLAN-Check-ins stehen unter
-`/device/status`. Der Upload im LAN ist ohne Anmeldung erreichbar und für
-ein vertrauenswürdiges lokales Netz gedacht. BMP muss unkomprimiert und
+Unter `/device/status` stehen die WLAN-MAC, IP, Signalstärke und Batterie
+des letzten WLAN-Check-ins. Die originale Tag-Liste übernimmt mV und RSSI.
+Der geschätzte Prozentwert bleibt im VAP. Werte von 0 mV und -1 % bedeuten,
+dass der ESP32 keine gültige Batteriemessung hat. Das Display holt neue
+Inhalte bei seinem nächsten Check-in. Der Upload im LAN ist ohne Anmeldung
+erreichbar und für ein vertrauenswürdiges lokales Netz gedacht. BMP muss unkomprimiert und
 24- oder 32-Bit sein. Die Auflösung des Eingabebilds darf in jeder Richtung
 bis zu 4096 Pixel betragen.
+
+### Physischer OpenEPaperLink-AP
+
+Die WLAN-Firmware des Displays spricht mit der Go-Brücke. Ein physischer
+AP kann die Original-Firmware behalten und per HTTP und OEPL-AP-Synchronisation
+hinter der Brücke betrieben werden. `OEPL_UPSTREAM_HTTP` zeigt auf den
+physischen AP und `OEPL_UPSTREAM_UDP` auf die vom AP verwendete
+Multicast-Adresse (Standard `239.10.0.1:16033`) oder den konfigurierten
+Broadcast. Das Netzwerk des Brückenprozesses muss UDP-Multicast bzw.
+Broadcast bis zum AP durchlassen. Das Gerät bleibt im WLAN mit der Brücke
+verbunden. An einem physischen AP wurde diese Kombination noch nicht geprüft.
 
 ## Home Assistant
 

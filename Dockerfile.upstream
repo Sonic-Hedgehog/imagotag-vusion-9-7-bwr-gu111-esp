@@ -4,12 +4,17 @@ ADD --checksum=sha256:b4b7a4b5b02aae918514518d9163852ec54b4b4fcf40ded7e9d51e0480
 ADD --checksum=sha256:f9ed3781e1807ddef508c72551eda733f091d73e82f1fc74405e91b8bb2ea0a8 https://github.com/OpenEPaperLink/OpenEPaperLink/releases/download/3.01/ESP32_S3_SIMPLE_AP_full.bin /tmp/ap.bin
 RUN mkdir /emu && tar -xzf /tmp/emu.tar.gz -C /emu && \
     install -m755 "$(find /emu -name esp-emu -type f -print -quit)" /esp-emu
+RUN apt-get update && apt-get install -y --no-install-recommends wabt
+COPY emulator/no-radio-jumper.wat /tmp/no-radio-jumper.wat
+RUN wat2wasm /tmp/no-radio-jumper.wat -o /tmp/no-radio-jumper.wasm
 
 FROM debian:bookworm-slim
 COPY --from=assets /esp-emu /usr/local/bin/esp-emu
 COPY --from=assets --chown=65532:65532 /tmp/ap.bin /ap.bin
+COPY --from=assets /tmp/no-radio-jumper.wasm /board/no-radio-jumper.wasm
+COPY emulator/no-radio-board.json /board/no-radio-board.json
 USER 65532:65532
 EXPOSE 18080
 EXPOSE 16033/udp
 STOPSIGNAL SIGINT
-ENTRYPOINT ["esp-emu", "--chip", "esp32s3", "--firmware", "/ap.bin", "--save-state", "--net", "user,net=10.0.2.0/24,hostfwd=tcp::18080-:80,hostfwd=udp::16033-:16033"]
+ENTRYPOINT ["esp-emu", "--chip", "esp32s3", "--firmware", "/ap.bin", "--save-state", "--cosim-board", "/board/no-radio-board.json", "--net", "user,net=10.0.2.0/24,hostfwd=tcp::18080-:80,hostfwd=udp::16033-:16033"]

@@ -43,6 +43,7 @@ type wifiCheckin struct {
 	At         time.Time `json:"at"`
 	BatteryMV  int       `json:"batteryMv"`
 	BatteryPct int       `json:"batteryPct"`
+	RSSI       int       `json:"rssi"`
 	LastFrame  string    `json:"lastFrame"`
 }
 
@@ -62,6 +63,37 @@ func newUpstreamBridge(address, udpAddress string) (*upstreamBridge, error) {
 		client: http.Client{Transport: transport, Timeout: 7 * time.Second},
 		proxy: proxy,
 	}, nil
+}
+
+func (b *upstreamBridge) labelVirtualRadio() {
+	direct := b.proxy.Director
+	b.proxy.Director = func(request *http.Request) {
+		direct(request)
+		if request.URL.Path == "/main.js" {
+			request.Header.Del("Accept-Encoding")
+			request.Header.Del("If-None-Match")
+			request.Header.Del("If-Modified-Since")
+		}
+	}
+	b.proxy.ModifyResponse = func(response *http.Response) error {
+		if response.Request.URL.Path != "/main.js" || response.StatusCode != http.StatusOK {
+			return nil
+		}
+		script, err := io.ReadAll(response.Body)
+		response.Body.Close()
+		if err != nil {
+			return err
+		}
+		script = bytes.Replace(script, []byte(`state: "AP without radio", color: "green", icon: "wifi_off"`),
+			[]byte(`state: "VAP Mode", color: "green", icon: "wifi"`), 1)
+		script = bytes.Replace(script, []byte("radioFw}` : 'none');"), []byte("radioFw}` : 'VAP Mode');"), 1)
+		response.Body = io.NopCloser(bytes.NewReader(script))
+		response.ContentLength = int64(len(script))
+		response.Header.Set("Content-Length", strconv.Itoa(len(script)))
+		response.Header.Del("ETag")
+		response.Header.Del("Last-Modified")
+		return nil
+	}
 }
 
 func (b *upstreamBridge) sendPacket(packet []byte) error {
@@ -122,6 +154,10 @@ func (b *upstreamBridge) refreshFrame() (bool, error) {
 		b.frame = splitUpstreamFrame(raw)
 		b.etag = etag
 		b.awaitingAck = true
+		// After the native queue drains, keep the current AP frame instead of
+		// returning to a previously mirrored upload.
+		b.mirrorFrame = nil
+		b.mirrorETag = ""
 	}
 	return true, nil
 }
@@ -157,11 +193,14 @@ func (b *upstreamBridge) deviceFrame(w http.ResponseWriter, r *http.Request, bat
 	if mac, err := net.ParseMAC(r.Header.Get("X-Lidl-MAC")); err == nil && len(mac) == 6 &&
 		net.ParseIP(r.Header.Get("X-Lidl-IP")) != nil {
 		percent, err := strconv.Atoi(r.URL.Query().Get("batteryPct"))
-		if err != nil || percent < -1 || percent > 100 {
+		if err != nil || percent < -1 || percent > 100 || battery == 0 {
 			percent = -1
 		}
-		b.lastCheckin = wifiCheckin{demoMAC, mac.String(), r.Header.Get("X-Lidl-IP"),
-			time.Now().UTC(), battery, percent, r.Header.Get("If-None-Match")}
+		b.lastCheckin = wifiCheckin{
+			TagMAC: demoMAC, WiFiMAC: mac.String(), IP: r.Header.Get("X-Lidl-IP"),
+			At: time.Now().UTC(), BatteryMV: battery, BatteryPct: percent, RSSI: rssi,
+			LastFrame: r.Header.Get("If-None-Match"),
+		}
 		log.Printf("Lidl WLAN check-in: %s at %s", mac, b.lastCheckin.IP)
 	}
 	native, err := b.refreshFrame()

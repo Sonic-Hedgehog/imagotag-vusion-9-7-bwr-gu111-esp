@@ -47,7 +47,7 @@ func newHandler(upstream *upstreamBridge) http.Handler {
 			http.Redirect(w, r, "/get_db", http.StatusFound)
 		})
 		mux.HandleFunc("GET /sysinfo", func(w http.ResponseWriter, r *http.Request) {
-			writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.4.0", "simulated": true})
+			writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.4.1", "simulated": true})
 		})
 		mux.HandleFunc("GET /get_db", sim.getDB)
 		mux.HandleFunc("POST /imgupload", sim.upload)
@@ -221,6 +221,9 @@ func main() {
 		upstream, bridgeErr = newUpstreamBridge(strings.TrimRight(address, "/"), syncAddress)
 		if bridgeErr != nil {
 			log.Fatal(bridgeErr)
+		}
+		if os.Getenv("OEPL_VAP_MODE") == "1" {
+			upstream.labelVirtualRadio()
 		}
 	}
 	server := &http.Server{
