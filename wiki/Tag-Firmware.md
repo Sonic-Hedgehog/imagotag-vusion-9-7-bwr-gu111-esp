@@ -22,7 +22,7 @@ Beim Einschalten prüft der Tag das gespeicherte WLAN und macht einen regulären
 
 Das Setup-WLAN hat selbst kein Passwort. Ein geschütztes Ziel-WLAN braucht seinen eigenen Schlüssel. Für einen echten Neustart den ESP32 komplett stromlos machen oder EN drücken. Bei USB-Versorgung reicht das Entfernen der Batterien allein nicht.
 
-Der Tag verwendet die OpenEPaperLink-ID `0200000000000097` und meldet sich als `ESP 9.7" BRW`. Die WLAN-MAC dient der Netzwerkdiagnose. Die Firmware enthält die Fallback-Adressen des ursprünglichen Aufbaus. In anderen Netzen lässt sich der VAP per UDP finden oder im Portal manuell eintragen.
+Der Tag verwendet die OpenEPaperLink-ID `0200000000000097` und meldet sich als `ESP 9.7" BRW`. Die WLAN-MAC dient der Netzwerkdiagnose. Die Fallback-Adressen im Sketch sind Beispiele. Für das eigene Netz den VAP per UDP suchen lassen oder die tatsächliche Adresse im Portal eintragen.
 
 ## Stromsparender Betrieb
 
