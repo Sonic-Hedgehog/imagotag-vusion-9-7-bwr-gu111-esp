@@ -36,6 +36,21 @@ curl -f -F "path=/tagtypes/2E.json" \
 
 Der HTTP-Standardport ist 80, der Discovery-Port im WLAN ist UDP 37020. Docker und Access Points können Broadcasts filtern. In diesem Fall den VAP-Host im Setup des Tags manuell eintragen. Der HTTP-Zugang zum emulierten Original-AP bleibt für Diagnose am Rechner auf Loopback.
 
+### Windows-Weiterleitung als Alternative
+
+Wenn Docker Desktop den VAP auf diesem Rechner nur lokal bereitstellt, in `.env` `VAP_BIND_ADDRESS=127.0.0.1` und `VAP_HTTP_PORT=18081` setzen. In einer administrativen PowerShell eine TCP-Weiterleitung von der LAN-IP auf Port 80 zu diesem Backend einrichten. Die Beispieladressen sind durch die IPs des eigenen Rechners, Tags und Home-Assistant-Servers zu ersetzen.
+
+```powershell
+$vapHost = '192.168.1.50'
+$clients = @('192.168.1.70', '192.168.1.71')
+netsh interface portproxy add v4tov4 listenaddress=$vapHost listenport=80 connectaddress=127.0.0.1 connectport=18081
+New-NetFirewallRule -Name 'Lidl97-VAP-TCP-80' -DisplayName 'Lidl97 VAP HTTP' `
+  -Direction Inbound -Action Allow -Protocol TCP -LocalAddress $vapHost `
+  -LocalPort 80 -RemoteAddress $clients
+```
+
+In diesem Aufbau den VAP-Host im Tag-Portal manuell eintragen. Der Windows-Portproxy leitet TCP weiter. Die UDP-Erkennung muss gegebenenfalls separat bereitgestellt werden. Für die Kontrolle `netsh interface portproxy show all` und `curl.exe http://192.168.1.50/healthz` verwenden.
+
 ## Images und alternative Betriebsarten
 
 Das Upstream-Dockerfile prüft die Downloads von OpenEPaperLink 3.01 und Espressif ESP-Emulator 1.3.0 per SHA-256. Das virtuelle Board verbindet GPIO 2 mit GPIO 1 und signalisiert der AP-Firmware den Betrieb ohne Funkmodul.
