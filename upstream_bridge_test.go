@@ -7,7 +7,22 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 )
+
+func TestWiFiTelemetryUsesRealCheckinAndPreservesAPSchedule(t *testing.T) {
+	temp := 38.6
+	wake := uint8(1)
+	bridge := &upstreamBridge{lastCheckin: wifiCheckin{
+		TagMAC: demoMAC, At: time.Unix(1800000000, 0), TemperatureC: &temp,
+		PollSeconds: 60, WakeReason: &wake, BatteryMV: 2890, RSSI: -67,
+	}}
+	payload := []byte(`{"tags":[{"mac":"0200000000000097","temperature":0,"isexternal":true,"lastseen":1799999900,"nextcheckin":1800000600,"contentMode":8,"nextupdate":1800004400}]}`)
+	want := `{"tags":[{"RSSI":-67,"batteryMv":2890,"contentMode":8,"isexternal":false,"lastseen":1800000000,"mac":"0200000000000097","nextcheckin":1800000060,"nextupdate":1800004400,"temperature":38.6,"wakeupReason":1}]}`
+	if got := string(bridge.mergeTagTelemetry(payload)); got != want {
+		t.Fatalf("merged telemetry = %s, want %s", got, want)
+	}
+}
 
 func TestNativeFrameStaysCurrentAfterQueueDrains(t *testing.T) {
 	var queued atomic.Bool

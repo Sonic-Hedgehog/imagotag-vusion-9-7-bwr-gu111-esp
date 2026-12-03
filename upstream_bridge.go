@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -51,6 +52,9 @@ type wifiCheckin struct {
 	BatteryPct   int       `json:"batteryPct"`
 	BatteryADCMV *int      `json:"batteryAdcMv,omitempty"`
 	RSSI         int       `json:"rssi"`
+	TemperatureC *float64  `json:"temperatureC,omitempty"`
+	PollSeconds  int       `json:"pollSeconds,omitempty"`
+	WakeReason   *uint8    `json:"wakeReason,omitempty"`
 	LastFrame    string    `json:"lastFrame"`
 }
 
@@ -64,12 +68,14 @@ func newUpstreamBridge(address, udpAddress string) (*upstreamBridge, error) {
 	transport.ResponseHeaderTimeout = 5 * time.Second
 	proxy := httputil.NewSingleHostReverseProxy(target)
 	proxy.Transport = transport
-	return &upstreamBridge{
+	bridge := &upstreamBridge{
 		httpAddress: address,
 		udpAddress:  udpAddress,
 		client:      http.Client{Transport: transport, Timeout: 7 * time.Second},
 		proxy:       proxy,
-	}, nil
+	}
+	proxy.ModifyResponse = bridge.addTelemetryToTagDB
+	return bridge, nil
 }
 
 func (b *upstreamBridge) showVirtualRadio() {
@@ -82,9 +88,10 @@ func (b *upstreamBridge) showVirtualRadio() {
 			request.Header.Del("If-Modified-Since")
 		}
 	}
+	modifyResponse := b.proxy.ModifyResponse
 	b.proxy.ModifyResponse = func(response *http.Response) error {
 		if response.Request.URL.Path != "/main.js" || response.StatusCode != http.StatusOK {
-			return nil
+			return modifyResponse(response)
 		}
 		script, err := io.ReadAll(response.Body)
 		response.Body.Close()
@@ -156,12 +163,15 @@ func (b *upstreamBridge) sendPacket(packet []byte) error {
 	return err
 }
 
-func (b *upstreamBridge) checkIn(battery, rssi int) error {
+func (b *upstreamBridge) checkIn(battery, rssi int, temperature *float64) error {
 	// PKT_AVAIL_DATA_INFO followed by packed espAvailDataReq/AvailDataReq.
 	packet := make([]byte, 31)
 	packet[0] = 0xE6
 	copy(packet[2:10], spectramac[:])
 	packet[12] = byte(int8(rssi))
+	if temperature != nil {
+		packet[13] = byte(int8(math.Round(*temperature)))
+	}
 	binary.LittleEndian.PutUint16(packet[14:16], uint16(battery))
 	packet[16] = 0x2E // OEPL M3 9.7 BWR, 960 × 672, rotatebuffer 2.
 	packet[19] = 1    // Select uncompressed one- or two-plane output.
@@ -234,19 +244,33 @@ func splitUpstreamFrame(raw []byte) []byte {
 func (b *upstreamBridge) deviceFrame(w http.ResponseWriter, r *http.Request, battery int) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	rssi, err := strconv.Atoi(r.URL.Query().Get("rssi"))
+	query := r.URL.Query()
+	rssi, err := strconv.Atoi(query.Get("rssi"))
 	if err != nil || rssi > -1 || rssi < -127 {
 		rssi = -50 // Legacy firmware does not report RSSI.
 	}
+	var temperature *float64
 	if mac, err := net.ParseMAC(r.Header.Get("X-Lidl-MAC")); err == nil && len(mac) == 6 &&
 		net.ParseIP(r.Header.Get("X-Lidl-IP")) != nil {
-		percent, err := strconv.Atoi(r.URL.Query().Get("batteryPct"))
+		percent, err := strconv.Atoi(query.Get("batteryPct"))
 		if err != nil || percent < -1 || percent > 100 || battery == 0 {
 			percent = -1
 		}
 		var adcMv *int
-		if value, err := strconv.Atoi(r.URL.Query().Get("batteryAdcMv")); err == nil && value >= 0 && value <= 3300 {
+		if value, err := strconv.Atoi(query.Get("batteryAdcMv")); err == nil && value >= 0 && value <= 3300 {
 			adcMv = &value
+		}
+		if value, err := strconv.ParseFloat(query.Get("temperatureC"), 64); err == nil && value >= -40 && value <= 125 {
+			temperature = &value
+		}
+		pollSeconds, err := strconv.Atoi(query.Get("pollSeconds"))
+		if err != nil || pollSeconds < 60 || pollSeconds > 720*60 {
+			pollSeconds = 0
+		}
+		var wakeReason *uint8
+		if value, err := strconv.ParseUint(query.Get("wakeReason"), 10, 8); err == nil && (value == 0 || value == 1 || value == 254) {
+			reason := uint8(value)
+			wakeReason = &reason
 		}
 		name := ""
 		if r.Header.Get("X-Lidl-Name") == wifiTagName {
@@ -266,11 +290,12 @@ func (b *upstreamBridge) deviceFrame(w http.ResponseWriter, r *http.Request, bat
 		b.lastCheckin = wifiCheckin{
 			TagMAC: demoMAC, Name: name, WiFiMAC: mac.String(), IP: r.Header.Get("X-Lidl-IP"),
 			At: time.Now().UTC(), BatteryMV: battery, BatteryPct: percent, BatteryADCMV: adcMv, RSSI: rssi,
+			TemperatureC: temperature, PollSeconds: pollSeconds, WakeReason: wakeReason,
 			LastFrame: r.Header.Get("If-None-Match"),
 		}
 		log.Printf("Lidl WLAN check-in: %s at %s", mac, b.lastCheckin.IP)
 	}
-	if err := b.checkIn(battery, rssi); err != nil {
+	if err := b.checkIn(battery, rssi, temperature); err != nil {
 		log.Printf("OpenEPaperLink check-in forwarding: %v", err)
 		writeDeviceFrame(w, r, nil, "")
 		return nil

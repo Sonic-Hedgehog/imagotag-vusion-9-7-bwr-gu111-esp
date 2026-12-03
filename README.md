@@ -64,8 +64,8 @@ Firmware. Der Standalone-Simulator bietet die oben beschriebene HTTP-API.
 Im Ordner OpenEPaperLink-VAP ausführen.
 
 ```powershell
-docker build -t oepl-vap:0.4.3 .
-docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.3
+docker build -t oepl-vap:0.4.4 .
+docker run --rm --name oepl-vap -p 127.0.0.1:8080:8080 oepl-vap:0.4.4
 ```
 
 Das Laufzeit-Image basiert auf scratch und enthält nur das statisch
@@ -109,8 +109,8 @@ Den Container an die LAN-Adresse des Docker-Rechners binden und UDP 37020
 veröffentlichen. Im Beispiel ist 192.168.10.152 die Adresse von Windows.
 
 ```powershell
-docker build -t oepl-vap:0.4.3 .
-docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=80 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:80:8080 -p 37020:37020/udp oepl-vap:0.4.3
+docker build -t oepl-vap:0.4.4 .
+docker run -d --name oepl-vap-lan --restart unless-stopped --network oepl-bridge --read-only -e VAP_ADVERTISE_PORT=80 -e OEPL_VAP_MODE=1 -e OEPL_UPSTREAM_HTTP=http://oepl-upstream:18080 -e OEPL_UPSTREAM_UDP=oepl-upstream:16033 -p 192.168.10.152:80:8080 -p 37020:37020/udp oepl-vap:0.4.4
 curl.exe -f -F "mac=0200000000000097" -F "file=@LKW.jpg" http://192.168.10.152/imgupload
 ```
 
@@ -167,5 +167,11 @@ Hardwareaktionen für reale Funk-Tags sind nicht Teil dieser Anbindung.
 legt Inhaltsmodus, letzte und nächste Anmeldung sowie nächstes
 Update standardmässig deaktiviert an. Die Werte kommen aus `/get_db`
 und den Tag-Nachrichten über `/ws`. In Home Assistant lassen sich die
-Entitäten in der Geräteliste aktivieren. Der ESP32-Sketch erfasst keine
-Temperatur, daher steht im Temperaturfeld des AP-Protokolls eine Null.
+Entitäten in der Geräteliste aktivieren. Der Tag meldet die Temperatur
+seines ESP32-Chips, WLAN-RSSI, Batteriespannung, den Weckgrund und das
+geplante Abfrageintervall. Die nächste Anmeldung basiert auf diesem
+Intervall. Inhaltsmodus, Bildwarteschlange und nächstes Update liefert
+weiterhin der AP. Home Assistant berechnet den Batteriestand aus der
+Batteriespannung, sobald eine gültige Messung vorliegt. Das Feld LQI
+gehört zum OpenEPaperLink-Funkprotokoll und besitzt beim WLAN-Tag keinen
+Messwert.

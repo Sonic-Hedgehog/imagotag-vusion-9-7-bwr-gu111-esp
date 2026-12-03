@@ -40,6 +40,7 @@ func newHandler(upstream *upstreamBridge) http.Handler {
 	})
 	if upstream != nil {
 		mux.Handle("/", upstream.proxy)
+		mux.HandleFunc("GET /ws", upstream.tagWebSocket)
 		mux.HandleFunc("POST /imgupload", upstream.forwardImage)
 		mux.HandleFunc("GET /device/status", upstream.deviceStatus)
 	} else {
