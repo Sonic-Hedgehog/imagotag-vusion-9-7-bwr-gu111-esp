@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM debian:bookworm-slim AS assets
 ADD --checksum=sha256:b4b7a4b5b02aae918514518d9163852ec54b4b4fcf40ded7e9d51e04801feac2 https://github.com/espressif/esp-emulator/releases/download/v1.3.0/esp-emu-1.3.0-x86_64-unknown-linux-gnu.tar.gz /tmp/emu.tar.gz
-ADD --checksum=sha256:a6fdd9c429688b69ae22cad28eaa8856a33b64b43911560ad70d3966f0740890 https://github.com/OpenEPaperLink/OpenEPaperLink/releases/download/3.01/BLE_ONLY_AP_full.bin /tmp/ap.bin
+ADD --checksum=sha256:f9ed3781e1807ddef508c72551eda733f091d73e82f1fc74405e91b8bb2ea0a8 https://github.com/OpenEPaperLink/OpenEPaperLink/releases/download/3.01/ESP32_S3_SIMPLE_AP_full.bin /tmp/ap.bin
 RUN mkdir /emu && tar -xzf /tmp/emu.tar.gz -C /emu && \
     install -m755 "$(find /emu -name esp-emu -type f -print -quit)" /esp-emu
 
@@ -10,4 +10,6 @@ COPY --from=assets /esp-emu /usr/local/bin/esp-emu
 COPY --from=assets --chown=65532:65532 /tmp/ap.bin /ap.bin
 USER 65532:65532
 EXPOSE 18080
-ENTRYPOINT ["esp-emu", "--chip", "esp32s3", "--firmware", "/ap.bin", "--net", "user,net=10.0.2.0/24,hostfwd=tcp::18080-:80"]
+EXPOSE 16033/udp
+STOPSIGNAL SIGINT
+ENTRYPOINT ["esp-emu", "--chip", "esp32s3", "--firmware", "/ap.bin", "--save-state", "--net", "user,net=10.0.2.0/24,hostfwd=tcp::18080-:80,hostfwd=udp::16033-:16033"]

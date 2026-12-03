@@ -29,23 +29,30 @@ type simulator struct {
 	updated   int64
 	updates   int
 	batteryMv int
+	upstream  *upstreamBridge
 }
 
-func newHandler() http.Handler {
-	sim := &simulator{hash: strings.Repeat("0", 32)}
+func newHandler(upstream *upstreamBridge) http.Handler {
+	sim := &simulator{hash: strings.Repeat("0", 32), upstream: upstream}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/get_db", http.StatusFound)
-	})
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok\n"))
 	})
-	mux.HandleFunc("GET /sysinfo", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.2.0", "simulated": true})
-	})
-	mux.HandleFunc("GET /get_db", sim.getDB)
-	mux.HandleFunc("POST /imgupload", sim.upload)
-	mux.HandleFunc("GET /sim/image", sim.preview)
+	if upstream != nil {
+		mux.Handle("/", upstream.proxy)
+		mux.HandleFunc("POST /imgupload", upstream.forwardImage)
+		mux.HandleFunc("GET /device/status", upstream.deviceStatus)
+	} else {
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/get_db", http.StatusFound)
+		})
+		mux.HandleFunc("GET /sysinfo", func(w http.ResponseWriter, r *http.Request) {
+			writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.4.0", "simulated": true})
+		})
+		mux.HandleFunc("GET /get_db", sim.getDB)
+		mux.HandleFunc("POST /imgupload", sim.upload)
+		mux.HandleFunc("GET /sim/image", sim.preview)
+	}
 	mux.HandleFunc("GET /device/frame", sim.deviceFrame)
 	return mux
 }
@@ -138,15 +145,29 @@ func (s *simulator) preview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *simulator) deviceFrame(w http.ResponseWriter, r *http.Request) {
+	battery := 0
 	if mv, err := strconv.Atoi(r.URL.Query().Get("batteryMv")); err == nil && mv >= 0 && mv <= 7000 {
+		battery = mv
 		s.mu.Lock()
 		s.batteryMv = mv
 		s.mu.Unlock()
 	}
+	if s.upstream != nil {
+		if err := s.upstream.deviceFrame(w, r, battery); err != nil {
+			log.Printf("OpenEPaperLink bridge: %v", err)
+			http.Error(w, "OpenEPaperLink upstream unavailable", http.StatusBadGateway)
+		}
+		return
+	}
 	s.mu.RLock()
 	frame, etag := s.frame, "\"" + s.hash + "\""
 	s.mu.RUnlock()
+	writeDeviceFrame(w, r, frame, etag)
+}
+
+func writeDeviceFrame(w http.ResponseWriter, r *http.Request, frame []byte, etag string) {
 	w.Header().Set("X-OEPL-VAP", "1")
+	w.Header().Set("X-OEPL-Time", strconv.FormatInt(time.Now().Unix(), 10))
 	if len(frame) == 0 {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -190,11 +211,22 @@ func main() {
 	}
 	go serveDiscovery(discovery, port)
 
+	var upstream *upstreamBridge
+	if address := os.Getenv("OEPL_UPSTREAM_HTTP"); address != "" {
+		syncAddress := os.Getenv("OEPL_UPSTREAM_UDP")
+		if syncAddress == "" {
+			log.Fatal("OEPL_UPSTREAM_UDP is required when OEPL_UPSTREAM_HTTP is set")
+		}
+		var bridgeErr error
+		upstream, bridgeErr = newUpstreamBridge(strings.TrimRight(address, "/"), syncAddress)
+		if bridgeErr != nil {
+			log.Fatal(bridgeErr)
+		}
+	}
 	server := &http.Server{
-		Addr: ":8080", Handler: newHandler(),
+		Addr: ":8080", Handler: newHandler(upstream),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       30 * time.Second,
 	}
 	log.Printf("OpenEPaperLink VAP on %s", server.Addr)
