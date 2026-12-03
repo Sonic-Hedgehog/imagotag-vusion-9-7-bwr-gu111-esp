@@ -29,6 +29,16 @@ flowchart LR
 
 Getestete Basis: ESP32-Tag 0.2.4, VAP 0.4.5, OpenEPaperLink 3.01 und Espressif ESP-Emulator 1.3.0 auf Linux x86-64. Die Funkanbindung für unveränderte OEPL-Funktags erfordert einen physischen AP mit passendem Funkmodul.
 
+## Feedback und Unterstützung
+
+KI hat mich bei der Entwicklung, Fehlersuche und Dokumentation unterstützt.
+
+Wenn etwas nicht funktioniert, [eröffne bitte ein Issue](https://github.com/Sonic-Hedgehog/lidl97-openepaperlink/issues/new). Beschreibe kurz das Problem und welche Firmware- oder VAP-Version du verwendest.
+
+Wenn dir das Projekt geholfen hat, freue ich mich über einen Kaffee.
+
+<a href="https://buymeacoffee.com/sonic.hedgehog"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="200" alt="Buy me a coffee"></a>
+
 ## Quellen und Lizenzen
 
 Der Paneltreiber basiert auf Pervasive Displays. Das emulierte AP-Image stammt von OpenEPaperLink. Hinweise und Lizenzzuordnung stehen unter [Quellen und Lizenzen](NOTICE.md).
