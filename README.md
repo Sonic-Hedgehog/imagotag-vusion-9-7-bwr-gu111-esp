@@ -1,4 +1,4 @@
-# Lidl 9,7″ E-Paper über WLAN
+# Imagotag VUSION 9.7 BWR GU111 - ESP
 
 Dieses Projekt verbindet ein ausgebautes 9,7-Zoll-Preisschild mit OpenEPaperLink. Ein MH ET LIVE ESP32 MiniKit steuert das zweigeteilte 960 × 672 Pixel grosse E-Paper in Schwarz, Weiss und Rot. Der Tag holt Bilder per WLAN ab und schläft zwischen den Check-ins. Home Assistant kann ihn über seine OpenEPaperLink-Integration ansteuern.
 
@@ -21,19 +21,19 @@ flowchart LR
 
 | Pfad | Inhalt |
 |---|---|
-| [Lidl97_VAP_Firmware](Lidl97_VAP_Firmware/) | Arduino-Sketch, Dual-Controller-Treiber und BWR-Statusseiten |
-| [Lidl97_Displaytest](Lidl97_Displaytest/) | Lokales Testbild aus Schwarz, Weiss und Rot |
+| [VUSION97_ESP](VUSION97_ESP/) | Arduino-Sketch, Dual-Controller-Treiber und BWR-Statusseiten |
+| [VUSION97_Displaytest](VUSION97_Displaytest/) | Lokales Testbild aus Schwarz, Weiss und Rot |
 | [OpenEPaperLink-VAP](OpenEPaperLink-VAP/) | Go-Brücke, Dockerfiles, Tests und gepinnter Upstream-Quellstand |
 | [compose.yaml](compose.yaml) | VAP und emulierter AP mit persistentem Flash |
 | [Wiki](wiki/Home.md) | Aufbau, Einrichtung, Betrieb und Fehlersuche |
 
-Getestete Basis: ESP32-Tag 0.2.4, VAP 0.4.5, OpenEPaperLink 3.01 und Espressif ESP-Emulator 1.3.0 auf Linux x86-64. Die Funkanbindung für unveränderte OEPL-Funktags erfordert einen physischen AP mit passendem Funkmodul.
+Getestet mit ESP32-Tag 0.2.5, VAP 0.4.6, OpenEPaperLink 3.01 und Espressif ESP-Emulator 1.3.0 auf Linux x86-64. Die Funkanbindung für unveränderte OEPL-Funktags erfordert einen physischen AP mit passendem Funkmodul.
 
 ## Feedback und Unterstützung
 
 KI hat mich bei der Entwicklung, Fehlersuche und Dokumentation unterstützt.
 
-Wenn etwas nicht funktioniert, [eröffne bitte ein Issue](https://github.com/Sonic-Hedgehog/lidl97-openepaperlink/issues/new). Beschreibe kurz das Problem und welche Firmware- oder VAP-Version du verwendest.
+Wenn etwas nicht funktioniert, [eröffne bitte ein Issue](https://github.com/Sonic-Hedgehog/imagotag-vusion-9-7-bwr-gu111-esp/issues/new). Beschreibe kurz das Problem und welche Firmware- oder VAP-Version du verwendest.
 
 Wenn dir das Projekt geholfen hat, freue ich mich über einen Kaffee.
 

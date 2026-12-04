@@ -106,7 +106,7 @@ void drawSetup(void* context)
 SetupResult configureWiFi(const char* reason)
 {
   const uint32_t id = static_cast<uint32_t>(ESP.getEfuseMac() >> 24) & 0xFFFFFF;
-  snprintf(setupSSID, sizeof(setupSSID), "Lidl97-%06lX", static_cast<unsigned long>(id));
+  snprintf(setupSSID, sizeof(setupSSID), "VUSION97-%06lX", static_cast<unsigned long>(id));
   WiFi.mode(WIFI_AP);
   if (!WiFi.softAP(setupSSID))
   {
@@ -121,7 +121,7 @@ SetupResult configureWiFi(const char* reason)
     portal.send(200, "text/html; charset=utf-8", String(
       "<!doctype html><html lang=de><meta charset=utf-8>"
       "<meta name=viewport content='width=device-width,initial-scale=1'>"
-      "<title>Lidl97 VAP</title><h1>Lidl97 VAP WLAN einrichten</h1><p>") + reason + "</p>"
+      "<title>") + tagName + "</title><h1>" + tagName + "</h1><h2>WLAN einrichten</h2><p>" + reason + "</p>"
       "<form action=/save method=post>"
       "<p><label>WLAN-Name <input name=ssid maxlength=32 required></label></p>"
       "<p><label>Schluessel des Heim-WLANs (falls geschuetzt) <input name=password type=password maxlength=63></label></p>"
@@ -370,9 +370,9 @@ int checkVAP(float wakeTemperature)
     {
       const char* headers[] = {"ETag", "X-OEPL-VAP", "X-OEPL-Time"};
       http.collectHeaders(headers, 3);
-      http.addHeader("X-Lidl-MAC", device.wifiMAC);
-      http.addHeader("X-Lidl-IP", device.ip);
-      http.addHeader("X-Lidl-Name", tagName);
+      http.addHeader("X-VUSION-MAC", device.wifiMAC);
+      http.addHeader("X-VUSION-IP", device.ip);
+      http.addHeader("X-VUSION-Name", tagName);
       const String shown = settings.getString("etag", "");
       if (!shown.isEmpty()) http.addHeader("If-None-Match", shown);
       const int status = http.GET();
@@ -438,7 +438,7 @@ void renderIdle(bool wifiConnected, bool keepSetup)
   if (device.percent >= 15) device.percent -= device.percent % 5;
   const int batteryBadge = device.percent >= 0 ? device.percent : (device.millivolts ? device.millivolts / 50 * 50 : 0);
   if (device.percent < 0) device.millivolts = batteryBadge;
-  const String indicators = ":" + String(batteryBadge) + ":" + String(device.offline ? 1 : 0) + ":" + firmwareName;
+  const String indicators = ":" + String(batteryBadge) + ":" + String(device.offline ? 1 : 0) + ":" + firmwareVersion;
   const String current = settings.getString("screen", "");
   if (image)
   {
@@ -464,6 +464,7 @@ void setup()
 {
   pinMode(powerPin, INPUT);
   Serial.begin(115200);
+  Serial.printf("%s / Firmware %s\n", tagName, firmwareVersion);
   Serial.printf("Start: Resetursache %d, Weckursache %d\n", esp_reset_reason(), esp_sleep_get_wakeup_cause());
   startWakeWatchdog();
   setCpuFrequencyMhz(80);
@@ -473,6 +474,7 @@ void setup()
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
   WiFi.persistent(false);
+  // Keep the original NVS namespace so upgrades retain credentials and the image cache index.
   settings.begin("lidl97-vap", false);
   for (const char* key : {"vap", "lastVAP"})
   {

@@ -1,21 +1,21 @@
-# Lidl97 WLAN-Tag für OpenEPaperLink
+# Imagotag VUSION 9.7 BWR GU111 - ESP
 
-Arduino-Sketch: Lidl97_VAP_Firmware.ino. Board: **MH ET LIVE ESP32MiniKit**.
-Getesteter Compiler: Arduino-ESP32 3.0.7 mit Adafruit GFX 1.11.11.
+Der Arduino-Sketch `VUSION97_ESP.ino` läuft auf dem **MH ET LIVE ESP32MiniKit**.
+Firmware 0.2.5 wurde mit Arduino-ESP32 3.0.7 und Adafruit GFX 1.11.11 gebaut.
 GPIO 17 bleibt der Open-Drain-Ausgang für die aktive LOW-Panelversorgung.
 
 ## Einrichten und bedienen
 
 - Nach dem Einschalten prüft der ESP32 zuerst das gespeicherte WLAN und
   danach den VAP mit einem regulären Check-in. Ist eines davon unerreichbar,
-  öffnet er für bis zu zwei Minuten das **offene** WLAN `Lidl97-…`. Der
+  öffnet er für bis zu zwei Minuten das **offene** WLAN `VUSION97-…`. Der
   Grund steht auf dem E-Paper und im Portal unter http://192.168.4.1.
   Nach dem Speichern prüft der ESP32 die neue Verbindung sofort.
   Ein geschütztes Heim-WLAN benötigt dort seinen eigenen Schlüssel.
 - Für einen Neustart die Stromversorgung vollständig trennen. Falls der ESP32
   über USB versorgt wird, auch USB abziehen oder die Reset-Taste drücken.
   Ein laufender VAP-Ausfall öffnet bei Timer-Weckvorgängen kein neues Portal.
-- Der Tag meldet sich als **ESP 9.7" BRW**. Die Statusseite zeigt die
+- Der Tag meldet sich als **Imagotag VUSION 9.7 BWR GU111 - ESP**. Die Statusseite zeigt die
   OpenEPaperLink-ID **0200000000000097**, die davon
   verschiedene WLAN-MAC des ESP32, Firmwareversion, Netzwerk, IP,
   VAP-Adresse, Spannung bzw. geschätzte Prozent und letzten VAP-Kontakt.

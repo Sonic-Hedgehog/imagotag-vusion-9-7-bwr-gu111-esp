@@ -1,4 +1,4 @@
-# Wiki · Lidl 9,7″ E-Paper über WLAN
+# Wiki · Imagotag VUSION 9.7 BWR GU111 - ESP
 
 Der ESP32 betreibt das aus einem Preisschild ausgebaute 9,7-Zoll-BWR-Panel über SPI. Der VAP stellt die Bedienoberfläche des emulierten OpenEPaperLink-APs bereit. Der Tag holt seine Bilder per WLAN ab. Der RAM des ESP32 hält jeweils eine Bildebene, während LittleFS das letzte vollständige Bild speichert.
 

@@ -1,6 +1,6 @@
 # OpenEPaperLink VAP
 
-Die Go-Brücke verbindet den WLAN-Tag mit der Weboberfläche und den APIs von OpenEPaperLink. Der Original-AP läuft als unverändertes ESP32_S3_SIMPLE_AP-Image im Espressif ESP32-S3-Emulator. Der für die Dokumentation gepinnte Upstream-Quellstand liegt als Git-Submodul unter `upstream/OpenEPaperLink`.
+Die Go-Brücke verbindet **Imagotag VUSION 9.7 BWR GU111 - ESP** mit der Weboberfläche und den APIs von OpenEPaperLink. Der Original-AP läuft als unverändertes ESP32_S3_SIMPLE_AP-Image im Espressif ESP32-S3-Emulator. Der für die Dokumentation gepinnte Upstream-Quellstand liegt als Git-Submodul unter `upstream/OpenEPaperLink`.
 
 ## Betrieb
 
@@ -15,8 +15,8 @@ Das Laufzeit-Image basiert auf Scratch und enthält das statisch kompilierte Go-
 ```shell
 # Im Ordner OpenEPaperLink-VAP
 go test ./...
-docker build -t oepl-vap:0.4.5 .
-docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.5
+docker build -t oepl-vap:0.4.6 .
+docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.6
 curl http://127.0.0.1:8080/healthz
 ```
 

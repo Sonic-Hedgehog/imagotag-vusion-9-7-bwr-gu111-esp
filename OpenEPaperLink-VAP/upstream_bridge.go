@@ -21,11 +21,12 @@ import (
 	"time"
 )
 
-// The current display firmware uses a single provisioned Spectra device.
+// The bridge serves one provisioned Wi-Fi display.
 // Its MAC is encoded least-significant byte first in the AP-to-AP protocol.
-var spectramac = [8]byte{0x97, 0, 0, 0, 0, 0, 0, 0x02}
+var wifiTagMAC = [8]byte{0x97, 0, 0, 0, 0, 0, 0, 0x02}
 
-const wifiTagName = `ESP 9.7" BRW`
+const wifiTagName = "Imagotag VUSION 9.7 BWR GU111 - ESP"
+const legacyWifiTagName = `ESP 9.7" BRW`
 
 type upstreamBridge struct {
 	httpAddress      string
@@ -133,7 +134,9 @@ func (b *upstreamBridge) syncTagAlias() error {
 	if len(db.Tags) == 0 {
 		return fmt.Errorf("tag %s is awaiting registration", demoMAC)
 	}
-	if alias := db.Tags[0].Alias; alias != "" && alias != "Lidl-9.7" {
+	switch db.Tags[0].Alias {
+	case "", legacyWifiTagName, "Lidl-9.7":
+	default:
 		return nil
 	}
 	form := url.Values{"mac": {demoMAC}, "alias": {wifiTagName}}
@@ -169,7 +172,7 @@ func (b *upstreamBridge) checkIn(battery, rssi int, temperature *float64) error 
 	// PKT_AVAIL_DATA_INFO followed by packed espAvailDataReq/AvailDataReq.
 	packet := make([]byte, 31)
 	packet[0] = 0xE6
-	copy(packet[2:10], spectramac[:])
+	copy(packet[2:10], wifiTagMAC[:])
 	packet[12] = byte(int8(rssi))
 	if temperature != nil {
 		packet[13] = byte(int8(math.Round(*temperature)))
@@ -183,7 +186,7 @@ func (b *upstreamBridge) checkIn(battery, rssi int, temperature *float64) error 
 func (b *upstreamBridge) acknowledge() error {
 	packet := make([]byte, 10)
 	packet[0] = 0xEA // PKT_XFER_COMPLETE
-	copy(packet[2:], spectramac[:])
+	copy(packet[2:], wifiTagMAC[:])
 	return b.sendPacket(packet)
 }
 
@@ -251,9 +254,16 @@ func (b *upstreamBridge) deviceFrame(w http.ResponseWriter, r *http.Request, bat
 	if err != nil || rssi > -1 || rssi < -127 {
 		rssi = -50 // Legacy firmware does not report RSSI.
 	}
+	wifiMAC := r.Header.Get("X-VUSION-MAC")
+	wifiIP := r.Header.Get("X-VUSION-IP")
+	reportedName := r.Header.Get("X-VUSION-Name")
+	if wifiMAC == "" {
+		wifiMAC = r.Header.Get("X-Lidl-MAC")
+		wifiIP = r.Header.Get("X-Lidl-IP")
+		reportedName = r.Header.Get("X-Lidl-Name")
+	}
 	var temperature *float64
-	if mac, err := net.ParseMAC(r.Header.Get("X-Lidl-MAC")); err == nil && len(mac) == 6 &&
-		net.ParseIP(r.Header.Get("X-Lidl-IP")) != nil {
+	if mac, err := net.ParseMAC(wifiMAC); err == nil && len(mac) == 6 && net.ParseIP(wifiIP) != nil {
 		percent, err := strconv.Atoi(query.Get("batteryPct"))
 		if err != nil || percent < -1 || percent > 100 || battery == 0 {
 			percent = -1
@@ -275,7 +285,7 @@ func (b *upstreamBridge) deviceFrame(w http.ResponseWriter, r *http.Request, bat
 			wakeReason = &reason
 		}
 		name := ""
-		if r.Header.Get("X-Lidl-Name") == wifiTagName {
+		if reportedName == wifiTagName {
 			name = wifiTagName
 			if !b.aliasSyncStarted {
 				b.aliasSyncStarted = true
@@ -288,14 +298,16 @@ func (b *upstreamBridge) deviceFrame(w http.ResponseWriter, r *http.Request, bat
 					}
 				}()
 			}
+		} else if reportedName == legacyWifiTagName {
+			name = legacyWifiTagName
 		}
 		b.lastCheckin = wifiCheckin{
-			TagMAC: demoMAC, Name: name, WiFiMAC: mac.String(), IP: r.Header.Get("X-Lidl-IP"),
+			TagMAC: demoMAC, Name: name, WiFiMAC: mac.String(), IP: wifiIP,
 			At: time.Now().UTC(), BatteryMV: battery, BatteryPct: percent, BatteryADCMV: adcMv, RSSI: rssi,
 			TemperatureC: temperature, PollSeconds: pollSeconds, WakeReason: wakeReason,
 			LastFrame: r.Header.Get("If-None-Match"),
 		}
-		log.Printf("Lidl WLAN check-in: %s at %s", mac, b.lastCheckin.IP)
+		log.Printf("VUSION WLAN check-in: %s at %s", mac, wifiIP)
 	}
 	if err := b.checkIn(battery, rssi, temperature); err != nil {
 		log.Printf("OpenEPaperLink check-in forwarding: %v", err)

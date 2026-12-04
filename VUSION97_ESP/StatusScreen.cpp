@@ -106,7 +106,7 @@ void paintStatus(Canvas& page, const StatusInfo& info, const char* title,
     page.label(296, 310, 2, red, instruction);
   }
   page.drawFastHLine(37, 426, 886, black);
-  page.label(46, 452, 2, black, String("Firmware   ") + firmwareName);
+  page.label(46, 452, 2, black, String("Firmware   ") + firmwareVersion);
   page.label(46, 484, 2, black, String("OEPL-MAC   ") + oeplMAC);
   page.label(46, 516, 2, black, "WLAN-MAC   " + info.wifiMAC);
   page.label(46, 548, 2, black, "WLAN       " + info.wifi.substring(0, 25));

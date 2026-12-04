@@ -48,7 +48,7 @@ func newHandler(upstream *upstreamBridge) http.Handler {
 			http.Redirect(w, r, "/get_db", http.StatusFound)
 		})
 		mux.HandleFunc("GET /sysinfo", func(w http.ResponseWriter, r *http.Request) {
-			writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.4.1", "simulated": true})
+			writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.4.6", "simulated": true})
 		})
 		mux.HandleFunc("GET /get_db", sim.getDB)
 		mux.HandleFunc("POST /imgupload", sim.upload)
@@ -76,7 +76,7 @@ func (s *simulator) getDB(w http.ResponseWriter, r *http.Request) {
 		s.mu.RLock()
 		now := time.Now().Unix()
 		tags = append(tags, map[string]any{
-			"mac": demoMAC, "alias": "Lidl 9.7 (simulated)", "hash": s.hash,
+			"mac": demoMAC, "alias": wifiTagName, "hash": s.hash,
 			"lastseen": now, "nextcheckin": now + 60, "hwType": 0,
 			"pending": 0, "contentMode": 0, "updatecount": s.updates, "updatelast": s.updated,
 			"batteryMv": s.batteryMv,

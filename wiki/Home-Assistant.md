@@ -16,7 +16,7 @@ Die Integration lädt die Tag-Liste über `/get_db` und empfängt Änderungen ü
 | Inhaltsmodus, nächstes Update, Updatezähler | OpenEPaperLink-AP |
 | Batterie | Gültige Packspannung vom ESP32. Die Integration schätzt daraus den Prozentwert |
 
-Mehrere Sensoren sind im HACS-Code standardmässig deaktiviert. Beim Gerät **ESP 9.7″ BRW** können unter **Deaktivierte Entitäten** etwa Inhaltsmodus, letzte und nächste Anmeldung sowie nächstes Update aktiviert werden. Der ADC-Rohwert und der auf dem Tag geschätzte Batterieprozentsatz stehen beim letzten Check-in unter `/device/status`. Ein RF-LQI wird vom WLAN-Tag nicht gemessen.
+Mehrere Sensoren sind im HACS-Code standardmässig deaktiviert. Beim Gerät **Imagotag VUSION 9.7 BWR GU111 - ESP** können unter **Deaktivierte Entitäten** etwa Inhaltsmodus, letzte und nächste Anmeldung sowie nächstes Update aktiviert werden. Der ADC-Rohwert und der auf dem Tag geschätzte Batterieprozentsatz stehen beim letzten Check-in unter `/device/status`. Ein RF-LQI wird vom WLAN-Tag nicht gemessen.
 
 Für Bildinhalte die OpenEPaperLink-Aktion `open_epaper_link.drawcustom` verwenden. Das Bild bleibt bis zum nächsten Check-in in der Warteschlange. Die Tag-Firmware unterstützt lokale Statusanzeigen, BWR-Bildabruf und Telemetrie. Funkfunktionen wie NFC, BLE und OTA für OEPL-Funktags benötigen andere Hardware und Firmware.
 

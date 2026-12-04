@@ -1,6 +1,6 @@
-#include "../Lidl97_VAP_Firmware/EPD_Driver.cpp"
+#include "../VUSION97_ESP/EPD_Driver.cpp"
+#include "../VUSION97_ESP/StatusScreen.h"
 
-constexpr uint8_t powerPin = 17;
 constexpr unsigned rows = 672;
 constexpr unsigned rowBytes = 480 / 8;
 static uint8_t planeData[rows * rowBytes];
@@ -27,7 +27,7 @@ void setup()
 {
   Serial.begin(115200);
   EPD_Driver panel(eScreen_EPD_969, boardESP32DevKitC_EXT3, powerPin);
-  Serial.println("Lidl 9.7: BWR-Test beider Controller");
+  Serial.printf("%s / BWR-Test beider Controller\n", tagName);
   const bool shown = panel.globalUpdate(testPlane, nullptr);
   Serial.println(shown ? "Refresh abgeschlossen." : "Refresh fehlgeschlagen. BUSY und Versorgung pruefen.");
 }

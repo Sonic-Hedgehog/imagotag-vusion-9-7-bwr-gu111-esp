@@ -30,6 +30,8 @@ curl -f -F "path=/tagtypes/2E.json" \
 
 `docker compose stop` oder `docker compose down` stoppt die Dienste und belässt das Named Volume. Beim regulären Stoppen speichert der Emulator seinen Flash. Das Volume enthält die AP-Konfiguration und die Tag-Datenbank.
 
+Bei einem Upgrade einer bestehenden Compose-Installation den bisherigen Projektnamen mit `docker compose -p lidl97-openepaperlink up -d --build` oder über `COMPOSE_PROJECT_NAME` beibehalten. So verwendet Compose das vorhandene AP-Volume weiter. Neue Installationen verwenden standardmässig `imagotag-vusion-9-7-bwr-gu111-esp`.
+
 ## Zugriff aus dem WLAN
 
 `.env.example` als `.env` kopieren und `VAP_BIND_ADDRESS` auf die IP des Docker-Rechners setzen, zum Beispiel `192.168.1.50`. `VAP_HTTP_PORT=80` erlaubt die Eingabe des Hosts ohne Port. Die Firewall muss die Verbindungen des Tags und von Home Assistant an der gewählten Adresse durchlassen. Auf Windows kann bei Problemen mit direkter LAN-Bindung eine gezielte TCP-Weiterleitung auf den lokalen Docker-Port eingerichtet werden.
@@ -44,7 +46,7 @@ Wenn Docker Desktop den VAP auf diesem Rechner nur lokal bereitstellt, in `.env`
 $vapHost = '192.168.1.50'
 $clients = @('192.168.1.70', '192.168.1.71')
 netsh interface portproxy add v4tov4 listenaddress=$vapHost listenport=80 connectaddress=127.0.0.1 connectport=18081
-New-NetFirewallRule -Name 'Lidl97-VAP-TCP-80' -DisplayName 'Lidl97 VAP HTTP' `
+New-NetFirewallRule -Name 'VUSION97-VAP-TCP-80' -DisplayName 'VUSION97 VAP HTTP' `
   -Direction Inbound -Action Allow -Protocol TCP -LocalAddress $vapHost `
   -LocalPort 80 -RemoteAddress $clients
 ```
@@ -65,8 +67,8 @@ Das Upstream-Dockerfile prüft die Downloads von OpenEPaperLink 3.01 und Espress
 Ohne Upstream-Variablen läuft die Go-Anwendung als kleiner Standalone-Simulator. Er eignet sich für Upload- und API-Tests und hält seine Daten im RAM. Das Projekt dokumentiert den physischen AP hinter der Brücke als mögliche Betriebsart. Der durchgetestete Aufbau verwendet den Emulator.
 
 ```shell
-docker build -t oepl-vap:0.4.5 OpenEPaperLink-VAP
-docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.5
+docker build -t oepl-vap:0.4.6 OpenEPaperLink-VAP
+docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.6
 ```
 
 [OpenEPaperLink-Release 3.01](https://github.com/OpenEPaperLink/OpenEPaperLink/releases/tag/3.01) · [Espressif ESP-Emulator](https://github.com/espressif/esp-emulator)

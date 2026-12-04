@@ -1,4 +1,4 @@
-name: lidl97-openepaperlink
+name: imagotag-vusion-9-7-bwr-gu111-esp
 
 services:
   ap-init:
@@ -41,7 +41,7 @@ services:
       - ap-state:/state
 
   vap:
-    image: oepl-vap:0.4.5
+    image: oepl-vap:0.4.6
     build:
       context: ./OpenEPaperLink-VAP
     depends_on:

@@ -3,8 +3,8 @@
 #include <Arduino.h>
 #include <FS.h>
 
-constexpr char firmwareName[] = "Lidl97 VAP 0.2.4";
-constexpr char tagName[] = "ESP 9.7\" BRW";
+constexpr char firmwareVersion[] = "0.2.5";
+constexpr char tagName[] = "Imagotag VUSION 9.7 BWR GU111 - ESP";
 constexpr char oeplMAC[] = "0200000000000097";
 constexpr uint8_t powerPin = 17;
 constexpr size_t panelWidth = 960;

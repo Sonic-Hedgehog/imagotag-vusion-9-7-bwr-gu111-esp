@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,49 @@ import (
 	"testing"
 	"time"
 )
+
+func TestSyncTagAlias(t *testing.T) {
+	for _, test := range []struct {
+		alias   string
+		replace bool
+	}{
+		{alias: "", replace: true},
+		{alias: legacyWifiTagName, replace: true},
+		{alias: "Lidl-9.7", replace: true},
+		{alias: wifiTagName},
+		{alias: "Küche"},
+	} {
+		t.Run(test.alias, func(t *testing.T) {
+			var updated atomic.Bool
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/get_db":
+					if r.URL.Query().Get("mac") != demoMAC {
+						t.Error("tag lookup used a different MAC")
+					}
+					json.NewEncoder(w).Encode(map[string]any{"tags": []map[string]string{{"alias": test.alias}}})
+				case "/save_cfg":
+					updated.Store(true)
+					if r.Method != http.MethodPost || r.FormValue("mac") != demoMAC || r.FormValue("alias") != wifiTagName {
+						t.Error("alias update used an unexpected method, MAC or name")
+					}
+					w.Write([]byte("Ok, saved"))
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			t.Cleanup(server.Close)
+
+			bridge := &upstreamBridge{httpAddress: server.URL, client: http.Client{Timeout: time.Second}}
+			if err := bridge.syncTagAlias(); err != nil {
+				t.Fatal(err)
+			}
+			if updated.Load() != test.replace {
+				t.Errorf("alias was updated = %t, want %t", updated.Load(), test.replace)
+			}
+		})
+	}
+}
 
 func TestWiFiTelemetryUsesRealCheckinAndPreservesAPSchedule(t *testing.T) {
 	temp := 38.6

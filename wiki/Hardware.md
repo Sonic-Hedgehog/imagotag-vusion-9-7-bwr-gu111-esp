@@ -1,6 +1,6 @@
 # Hardware
 
-Der Sketch `Lidl97_VAP_Firmware` verwendet das Profil `eScreen_EPD_969` für das Dual-Controller-Panel. Die Auflösung beträgt 960 × 672 Pixel. Jede Hälfte hat 480 × 672 Pixel und einen eigenen Chip-Select. Die Farbflächen werden als getrennte Schwarz- und Rot-Ebenen übertragen. Die weissen Flächen bleiben frei.
+Der Sketch `VUSION97_ESP` verwendet das Profil `eScreen_EPD_969` für das Dual-Controller-Panel des Imagotag VUSION 9.7 BWR GU111. Die Auflösung beträgt 960 × 672 Pixel. Jede Hälfte hat 480 × 672 Pixel und einen eigenen Chip-Select. Die Farbflächen werden als getrennte Schwarz- und Rot-Ebenen übertragen. Die weissen Flächen bleiben frei.
 
 ## GPIO-Belegung
 
@@ -29,6 +29,6 @@ Das Setup unterscheidet eine Zelle bzw. Parallelschaltung und zwei Zellen in Ser
 
 ## Displaytest
 
-`Lidl97_Displaytest` zeigt auf beiden Hälften schwarze, rote und weisse Balken. Das Muster wird im Sketch erzeugt. Am seriellen Monitor mit 115200 Baud erscheint das Refresh-Ergebnis. Das Muster ist als Test des Voll-Refreshs gedacht. Ein zuverlässiger partieller BWR-Refresh ist für diesen Aufbau nicht verifiziert.
+`VUSION97_Displaytest` zeigt auf beiden Hälften schwarze, rote und weisse Balken. Das Muster wird im Sketch erzeugt. Am seriellen Monitor mit 115200 Baud erscheint das Refresh-Ergebnis. Das Muster ist als Test des Voll-Refreshs gedacht. Ein zuverlässiger partieller BWR-Refresh ist für diesen Aufbau nicht verifiziert.
 
 [Pervasive Displays · Treiber für grosse Panels](https://github.com/PervasiveDisplays/EPD_Driver_GU_large) · [ESP32-Datenblatt](https://documentation.espressif.com/esp32_datasheet_en.pdf)
