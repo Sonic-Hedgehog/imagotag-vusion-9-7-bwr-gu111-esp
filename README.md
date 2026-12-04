@@ -27,7 +27,7 @@ flowchart LR
 | [compose.yaml](compose.yaml) | VAP und emulierter AP mit persistentem Flash |
 | [GitHub-Wiki](https://github.com/Sonic-Hedgehog/imagotag-vusion-9-7-bwr-gu111-esp/wiki) | Aufbau, Einrichtung, Betrieb und Fehlersuche |
 
-Getestet mit ESP32-Tag 0.2.5, VAP 0.4.6, OpenEPaperLink 3.01 und Espressif ESP-Emulator 1.3.0 auf Linux x86-64. Die Funkanbindung für unveränderte OEPL-Funktags erfordert einen physischen AP mit passendem Funkmodul.
+Getestet mit ESP32-Tag 0.2.5, VAP 0.4.7, OpenEPaperLink 3.01 und Espressif ESP-Emulator 1.3.0 auf Linux x86-64. Die Funkanbindung für unveränderte OEPL-Funktags erfordert einen physischen AP mit passendem Funkmodul.
 
 ## Feedback und Unterstützung
 

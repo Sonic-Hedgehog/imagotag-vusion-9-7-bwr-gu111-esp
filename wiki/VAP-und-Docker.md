@@ -61,14 +61,14 @@ Das Upstream-Dockerfile prüft die Downloads von OpenEPaperLink 3.01 und Espress
 |---|---|
 | `OEPL_UPSTREAM_HTTP` | HTTP-Adresse des emulierten oder physischen APs aus Sicht des VAP |
 | `OEPL_UPSTREAM_UDP` | Ziel für OpenEPaperLink-AP-Synchronisation, Port 16033 |
-| `OEPL_VAP_MODE` | `1` aktiviert «VAP Mode» und die Anzeige des Chipwerts in der Weboberfläche |
+| `OEPL_VAP_MODE` | `1` aktiviert «VAP Mode», die Anzeige des Chipwerts und die Aufbereitung grosser JPEGs für den Emulator |
 | `VAP_ADVERTISE_PORT` | TCP-Port, den die UDP-Discovery an den Tag meldet |
 
 Ohne Upstream-Variablen läuft die Go-Anwendung als kleiner Standalone-Simulator. Er eignet sich für Upload- und API-Tests und hält seine Daten im RAM. Das Projekt dokumentiert den physischen AP hinter der Brücke als mögliche Betriebsart. Der durchgetestete Aufbau verwendet den Emulator.
 
 ```shell
-docker build -t oepl-vap:0.4.6 OpenEPaperLink-VAP
-docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.6
+docker build -t oepl-vap:0.4.7 OpenEPaperLink-VAP
+docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.7
 ```
 
 [OpenEPaperLink-Release 3.01](https://github.com/OpenEPaperLink/OpenEPaperLink/releases/tag/3.01) · [Espressif ESP-Emulator](https://github.com/espressif/esp-emulator)

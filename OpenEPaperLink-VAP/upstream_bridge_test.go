@@ -3,6 +3,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"image"
+	"image/jpeg"
+	"math/rand/v2"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +14,75 @@ import (
 	"testing"
 	"time"
 )
+
+func TestLargeJPEGReachesEmulatedAP(t *testing.T) {
+	const limit = 220 << 10
+	picture := image.NewRGBA(image.Rect(0, 0, panelWidth, panelHeight))
+	random := rand.New(rand.NewPCG(825, 1600))
+	for i := 0; i < len(picture.Pix); i += 4 {
+		shade := byte(random.Uint32())
+		picture.Pix[i], picture.Pix[i+1], picture.Pix[i+2], picture.Pix[i+3] = shade, shade, shade, 255
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		file, header, err := r.FormFile("file")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		defer file.Close()
+		t.Cleanup(func() { r.MultipartForm.RemoveAll() })
+		if header.Size > limit {
+			http.Error(w, "JPEG exceeds transport budget", http.StatusBadGateway)
+			return
+		}
+		if r.FormValue("mac") != demoMAC || r.FormValue("dither") != "2" || r.FormValue("contentmode") != "24" {
+			http.Error(w, "upload configuration was lost", http.StatusBadRequest)
+			return
+		}
+		config, err := jpeg.DecodeConfig(file)
+		if err != nil || config.Width != panelWidth || config.Height != panelHeight {
+			http.Error(w, "incorrect JPEG dimensions", http.StatusBadRequest)
+			return
+		}
+		w.Write([]byte("Ok, saved"))
+	}))
+	t.Cleanup(server.Close)
+	bridge, err := newUpstreamBridge(server.URL, "127.0.0.1:16033")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bridge.uploadJPEGMax = limit
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	for key, value := range map[string]string{"mac": demoMAC, "dither": "2", "contentmode": "24"} {
+		if err := writer.WriteField(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file, err := writer.CreateFormFile("file", "image.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := jpeg.Encode(file, picture, &jpeg.Options{Quality: 95}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if body.Len() <= limit {
+		t.Fatal("the test JPEG must exceed the AP transport budget")
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/imgupload", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	response := httptest.NewRecorder()
+	bridge.forwardImage(response, request)
+	if response.Code != http.StatusOK || response.Body.String() != "Ok, saved" || len(bridge.mirrorFrame) != 4*planeBytes {
+		t.Fatalf("upload failed: status %d, body %q", response.Code, response.Body.String())
+	}
+}
 
 func TestSyncTagAlias(t *testing.T) {
 	for _, test := range []struct {

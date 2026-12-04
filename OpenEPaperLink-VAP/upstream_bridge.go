@@ -32,6 +32,8 @@ type upstreamBridge struct {
 	httpAddress      string
 	udpAddress       string
 	client           http.Client
+	uploadClient     http.Client
+	uploadJPEGMax    int
 	proxy            *httputil.ReverseProxy
 	mu               sync.Mutex
 	frame            []byte
@@ -68,11 +70,14 @@ func newUpstreamBridge(address, udpAddress string) (*upstreamBridge, error) {
 	transport.ResponseHeaderTimeout = 5 * time.Second
 	proxy := httputil.NewSingleHostReverseProxy(target)
 	proxy.Transport = transport
+	uploadTransport := transport.Clone()
+	uploadTransport.ResponseHeaderTimeout = 12 * time.Second
 	bridge := &upstreamBridge{
-		httpAddress: address,
-		udpAddress:  udpAddress,
-		client:      http.Client{Transport: transport, Timeout: 7 * time.Second},
-		proxy:       proxy,
+		httpAddress:  address,
+		udpAddress:   udpAddress,
+		client:       http.Client{Transport: transport, Timeout: 7 * time.Second},
+		uploadClient: http.Client{Transport: uploadTransport, Timeout: 18 * time.Second},
+		proxy:        proxy,
 	}
 	proxy.ModifyResponse = bridge.addTelemetryToTagDB
 	return bridge, nil
@@ -352,15 +357,25 @@ func (b *upstreamBridge) forwardImage(w http.ResponseWriter, r *http.Request) {
 	}
 	copyOfRequest := r.Clone(r.Context())
 	copyOfRequest.Body = io.NopCloser(bytes.NewReader(body))
+	contentType := r.Header.Get("Content-Type")
 	var mirrored []byte
 	if err := copyOfRequest.ParseMultipartForm(maxImage + (64 << 10)); err == nil {
 		defer copyOfRequest.MultipartForm.RemoveAll()
 		if strings.EqualFold(copyOfRequest.FormValue("mac"), demoMAC) {
-			if file, _, err := copyOfRequest.FormFile("file"); err == nil {
+			if file, header, err := copyOfRequest.FormFile("file"); err == nil {
 				data, err := io.ReadAll(io.LimitReader(file, maxImage+1))
 				file.Close()
 				if err == nil && len(data) <= maxImage {
-					mirrored, _ = makeFrame(data, http.DetectContentType(data))
+					mime := http.DetectContentType(data)
+					mirrored, _ = makeFrame(data, mime)
+					if len(mirrored) != 0 && b.uploadJPEGMax > 0 && len(data) > b.uploadJPEGMax && mime == "image/jpeg" {
+						body, contentType, err = compactJPEGUpload(copyOfRequest.MultipartForm.Value, header.Filename, data, b.uploadJPEGMax)
+						if err != nil {
+							log.Printf("OpenEPaperLink upload preparation: %v", err)
+							http.Error(w, "could not prepare JPEG for the AP", http.StatusUnprocessableEntity)
+							return
+						}
+					}
 				}
 			}
 		}
@@ -370,9 +385,10 @@ func (b *upstreamBridge) forwardImage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid upstream URL", http.StatusBadGateway)
 		return
 	}
-	request.Header.Set("Content-Type", r.Header.Get("Content-Type"))
-	response, err := b.client.Do(request)
+	request.Header.Set("Content-Type", contentType)
+	response, err := b.uploadClient.Do(request)
 	if err != nil {
+		log.Printf("OpenEPaperLink upload (%d bytes): %v", len(body), err)
 		http.Error(w, "OpenEPaperLink upload unavailable", http.StatusBadGateway)
 		return
 	}

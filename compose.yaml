@@ -41,7 +41,7 @@ services:
       - ap-state:/state
 
   vap:
-    image: oepl-vap:0.4.6
+    image: oepl-vap:0.4.7
     build:
       context: ./OpenEPaperLink-VAP
     depends_on:

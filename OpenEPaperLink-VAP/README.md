@@ -15,8 +15,8 @@ Das Laufzeit-Image basiert auf Scratch und enthält das statisch kompilierte Go-
 ```shell
 # Im Ordner OpenEPaperLink-VAP
 go test ./...
-docker build -t oepl-vap:0.4.6 .
-docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.6
+docker build -t oepl-vap:0.4.7 .
+docker run --rm -p 127.0.0.1:8080:8080 oepl-vap:0.4.7
 curl http://127.0.0.1:8080/healthz
 ```
 

@@ -48,7 +48,7 @@ func newHandler(upstream *upstreamBridge) http.Handler {
 			http.Redirect(w, r, "/get_db", http.StatusFound)
 		})
 		mux.HandleFunc("GET /sysinfo", func(w http.ResponseWriter, r *http.Request) {
-			writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.4.6", "simulated": true})
+			writeJSON(w, map[string]any{"alias": "Virtual AP", "version": "0.4.7", "simulated": true})
 		})
 		mux.HandleFunc("GET /get_db", sim.getDB)
 		mux.HandleFunc("POST /imgupload", sim.upload)
@@ -225,6 +225,7 @@ func main() {
 		}
 		if os.Getenv("OEPL_VAP_MODE") == "1" {
 			upstream.customizeVAPUI()
+			upstream.uploadJPEGMax = 220 << 10
 		}
 	}
 	server := &http.Server{
