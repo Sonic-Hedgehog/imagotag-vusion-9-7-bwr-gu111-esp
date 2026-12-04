@@ -269,9 +269,10 @@ bool EPD_Driver::globalUpdate(PlaneSource source, void* context)
 
 	_DCDC_softStart();
 
-	const bool updated = _displayRefresh() && _DCDC_softShutdown();
+	const bool refreshed = _displayRefresh();
+	const bool poweredDown = (refreshed || digitalRead(spi_basic.panelBusy) == HIGH) && _DCDC_softShutdown();
 	endPanel();
-	return updated;
+	return refreshed && poweredDown;
 }
 
 // ---------- PROTECTED FUNCTIONS -----------
@@ -324,9 +325,25 @@ bool EPD_Driver::_displayRefresh()
 {
 	if (!waitReady(spi_basic.panelBusy, "vor Refresh")) return false;
 	uint8_t data18[] = {0x3c};
+	const uint32_t start = millis();
 	_sendIndexData(0x15, data18, 1); //Display Refresh
-	delay(5);
-    return true;
+	while (digitalRead(spi_basic.panelBusy) == HIGH)
+	{
+		if (millis() - start >= 2000)
+		{
+			Serial.println("EPD BUSY bleibt HIGH: Refresh-Start fehlt");
+			return false;
+		}
+		delay(1);
+	}
+	Serial.print("EPD BUSY LOW nach ");
+	Serial.print(millis() - start);
+	Serial.println(" ms");
+	if (!waitReady(spi_basic.panelBusy, "waehrend Refresh")) return false;
+	Serial.print("EPD BUSY HIGH nach ");
+	Serial.print(millis() - start);
+	Serial.println(" ms");
+	return true;
 }
 
 // CoG driver power-on hard reset

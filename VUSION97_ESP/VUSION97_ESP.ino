@@ -445,7 +445,8 @@ void renderIdle(bool wifiConnected, bool keepSetup)
     const String imageKey = "image:" + cache + indicators;
     if (current == imageKey || showCachedImage(cache, imageKey)) return;
     Serial.println("Bild-Cache oder Display-Refresh fehlgeschlagen.");
-    settings.remove("etag");
+    if (settings.isKey("etag")) settings.remove("etag");
+    return;
   }
   const String key = String(wifiConnected ? (device.offline ? "vap-fail" : "ready") : "wifi-fail") +
                      indicators + ":" + device.ip + ":" + device.vap + ":" + device.wifi;

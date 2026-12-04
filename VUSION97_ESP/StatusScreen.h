@@ -3,7 +3,7 @@
 #include <Arduino.h>
 #include <FS.h>
 
-constexpr char firmwareVersion[] = "0.2.5";
+constexpr char firmwareVersion[] = "0.2.4-busy";
 constexpr char tagName[] = "Imagotag VUSION 9.7 BWR GU111 - ESP";
 constexpr char oeplMAC[] = "0200000000000097";
 constexpr uint8_t powerPin = 17;
